@@ -94,3 +94,12 @@ def test_collect_dedupes_titles(monkeypatch: pytest.MonkeyPatch, research_config
         now=datetime(2026, 11, 23, 12, 0, tzinfo=timezone.utc),
     )
     assert len(signals) == 1
+
+
+def test_the_suite_clock_is_frozen() -> None:
+    """If the frozen clock is ever removed, fail here at once, not in ten days."""
+    from src import main as main_module
+    from src import research
+
+    assert research.datetime.now(timezone.utc).date().isoformat() == "2026-11-23"
+    assert main_module.datetime.now(timezone.utc).date().isoformat() == "2026-11-23"

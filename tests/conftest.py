@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import sys
+from datetime import datetime, timezone
 from pathlib import Path
 
 import pytest
@@ -18,6 +19,35 @@ from src.config import (  # noqa: E402
     ResearchConfig,
 )
 from src.content import ContentConfig, ContentIdea  # noqa: E402
+
+# Every test runs with the wall clock frozen to this moment.
+FROZEN_NOW = datetime(2026, 11, 23, 12, 0, tzinfo=timezone.utc)
+
+
+@pytest.fixture(autouse=True)
+def frozen_clock(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Stop any test from reading the real clock.
+
+    A test that quietly depends on "today" rots as the calendar moves. The
+    research dedupe test hard-coded a 2026-11-22 signal; once ``max_age_days``
+    of 10 days had passed the signal was filtered out, the test went red, and
+    because the daily workflow runs the tests before writing the story the page
+    went silent for three days. Freezing the clock here means that class of
+    failure cannot come back.
+    """
+    from src import main as main_module
+    from src import research
+
+    frozen = FROZEN_NOW
+
+    class FrozenDatetime(datetime):
+        @classmethod
+        def now(cls, tz=None):  # type: ignore[override]
+            return frozen.astimezone(tz) if tz else frozen.replace(tzinfo=None)
+
+    monkeypatch.setattr(research, "datetime", FrozenDatetime)
+    monkeypatch.setattr(main_module, "datetime", FrozenDatetime)
+
 
 COLORS = {
     "primary": "#594E38",

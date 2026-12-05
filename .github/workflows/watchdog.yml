@@ -1,0 +1,77 @@
+name: Post watchdog
+
+on:
+  schedule:
+    # 04:00 UTC = 10:00 Asia/Dhaka, two and a half hours after the daily post is
+    # written and scheduled. The daily run has a 35 minute timeout, so it is
+    # always finished by now.
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "report only; never fail and never open an issue"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  issues: write
+
+concurrency:
+  group: post-watchdog
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      AUTOMATION_ENABLED: ${{ vars.AUTOMATION_ENABLED || 'true' }}
+      DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Today must have a post
+        run: |
+          set -e
+          if [ "$AUTOMATION_ENABLED" != "true" ]; then
+            echo "Automation is paused (AUTOMATION_ENABLED=$AUTOMATION_ENABLED); nothing to check."
+            exit 0
+          fi
+
+          day=$(TZ=Asia/Dhaka date +%F)
+          echo "checking $day"
+
+          if [ ! -f state/ledger.jsonl ]; then
+            echo "::error title=No ledger::state/ledger.jsonl is missing."
+            exit 1
+          fi
+
+          if grep -q "\"date\": \"$day\"" state/ledger.jsonl; then
+            echo "OK: $day has a ledger entry."
+            exit 0
+          fi
+
+          echo "::warning title=Missing daily post::$day has no entry in the ledger."
+          if [ "$DRY_RUN" = "true" ]; then
+            echo "dry run: not failing and not opening an issue."
+            exit 0
+          fi
+
+          title="Missing daily post for $day"
+          existing=$(gh issue list --state open --limit 200 --json title --jq '.[].title')
+          if printf '%s\n' "$existing" | grep -Fxq "$title"; then
+            echo "an open issue already exists: $title"
+          else
+            gh issue create \
+              --title "$title" \
+              --body "The daily story workflow produced no ledger entry for **$day**, so nothing was scheduled in Buffer.
+
+          Usually this means the \`Test\` step went red and the run stopped before it wrote the story. Check the runs here:
+
+          ${{ github.server_url }}/${{ github.repository }}/actions/workflows/daily-post.yml
+
+          Fix the cause, then re-run that workflow with \`mode: publish\` and the date \`$day\`."
+          fi
+          exit 1

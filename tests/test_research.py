@@ -103,3 +103,24 @@ def test_the_suite_clock_is_frozen() -> None:
 
     assert research.datetime.now(timezone.utc).date().isoformat() == "2026-11-23"
     assert main_module.datetime.now(timezone.utc).date().isoformat() == "2026-11-23"
+
+
+def test_an_old_signal_survives_because_the_clock_is_frozen(
+    monkeypatch: pytest.MonkeyPatch, research_config: ResearchConfig
+) -> None:
+    """The exact failure that silenced the page for three days.
+
+    On the real clock this signal is older than ``max_age_days`` and is dropped,
+    which is what turned the suite red on 2026-12-03. With the clock frozen it
+    stays fresh, so the whole suite is immune to the calendar.
+    """
+    signal = research.Signal(
+        "Winter jacket demand rises",
+        "https://example.com/aged",
+        "Example",
+        datetime(2026, 11, 22, 6, 0, tzinfo=timezone.utc),
+    )
+    monkeypatch.setattr(research, "fetch_google_news", lambda session, query: [signal])
+    signals, errors = research.collect(session=object(), config=research_config)  # type: ignore[arg-type]
+    assert errors == []
+    assert [item.title for item in signals] == ["Winter jacket demand rises"]

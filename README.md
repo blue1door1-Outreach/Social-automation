@@ -11,9 +11,10 @@ Asia/Dhaka** automatically. There is no approval step.
 
 ```
 01:30 UTC (07:30 Dhaka)   GitHub Actions starts
-   -> pick today's topic (weekday + season + weather, never repeated in 45 days)
+   -> pick today's topic (weekday theme first, then the sub-topic, season and
+      weather; nothing repeats inside 90 days)
    -> Gemini writes the 7-step story, or a curated fallback story is used
-   -> validate: Bangla only, 180-300 words, 8-18 paragraphs, title hook,
+   -> validate: Bangla only, 180-300 words, 10-22 paragraphs, title hook,
       closing question, no selling, no politics/religion/music/film/death
    -> fetch a people-free photo, or fall back to the text-only card
    -> commit the 1080x1350 image to docs/posts/
@@ -41,23 +42,26 @@ stop posting, set `AUTOMATION_ENABLED` to `false`; nothing else is needed.
 
 | File | What it holds |
 | --- | --- |
-| `config/story_topics.json` | 28 story seeds across seasonal, family, nature, lifestyle, kindness, student, nostalgia and modest-dignity categories, four per weekday |
-| `config/story_fallbacks.json` | 7 fully written stories, used when the model is busy or returns something that fails the rules |
-| `state/story_history.json` | Topics already used, so the rotation never repeats within 45 days |
+| `config/story_topics.json` | 84 story seeds, 12 per weekday, covering winter, hemanta, summer and monsoon. Each has a main `category` (the day's theme) and a `subtopic` (the specific angle) |
+| `config/story_fallbacks.json` | 15 fully written stories across the four seasons, used when the model is busy or returns something that fails the rules |
+| `state/story_history.json` | Topics and sub-topics already used, so the rotation never repeats within 90 days |
 | `config/brand.json` | Palette, tone, caption limits, hashtag pools, banned phrases, story filters |
 | `config/context.json` | Location, season windows, trend filters, photo queries and concepts |
 
-The topic chooser weights the weekday category first, then season and weather. A
-Thursday is a school, college, university or friendship story; a Wednesday is
-kindness; a Sunday is family; a Friday is nostalgia or quiet dignity. The model
-receives the chosen seed (character, desire, obstacle, emotion, reveal, ending)
-and writes a fresh story every time, so the same seed does not read the same twice.
+The topic chooser stays inside the day's own theme first: a Thursday is a school,
+college, university or friendship story, a Wednesday is kindness, a Sunday is
+family, a Friday is nostalgia or quiet dignity, a Saturday is seasonal Dhaka life.
+Inside that theme it avoids the sub-topics used in the last three weeks, and it
+only borrows another weekday's theme when its own pool is exhausted. The model
+receives the chosen seed plus the sub-topic (character, desire, obstacle, emotion,
+reveal, ending) and writes a fresh story every time, so the same seed does not read
+the same twice.
 
 ## Safety rules in the engine
 
 A story is published only when every check passes:
 
-- Bangla only, 180-300 Bangla words, 8-18 short paragraphs.
+- Bangla only, 180-300 Bangla words, 10-22 short paragraphs.
 - A hook title, a gradual reveal, and a closing question.
 - No price, discount, stock, delivery or "buy now"; no preachy moral.
 - No politics, religion, music, film, celebrity, violence, death, disaster or disease.
@@ -137,8 +141,8 @@ Read and write permissions** so it can commit the image and state.
 
 ```
 .github/workflows/daily-post.yml   story -> image -> Buffer (no approval)
-config/story_topics.json           28 topic seeds
-config/story_fallbacks.json        7 curated stories
+config/story_topics.json           84 topic seeds (12 per weekday, topic + sub-topic)
+config/story_fallbacks.json        15 curated stories across the seasons
 config/brand.json                  brand, palette, hashtag pools, filters
 config/content.json                short-note library (non-story fallback)
 config/context.json                season, trend filters, photo queries
@@ -162,6 +166,6 @@ out/                               generated artifacts (gitignored)
 | `Gemini unavailable` in the log | Expected sometimes; the run used a curated fallback and still posted |
 | `channel id ... not found` | Re-run `python scripts/check_buffer.py` and update `BUFFER_CHANNEL_FB` |
 | Post scheduled for the wrong time | Change `STORY_LOCAL_TIME` (Asia/Dhaka, 24h `HH:MM`) |
-| Story feels repetitive | Add more seeds to `config/story_topics.json`; the chooser avoids the last 45 days |
+| Story feels repetitive | Add more seeds to `config/story_topics.json`; the chooser avoids the last 90 days and the last three weeks of sub-topics |
 | Text-only card | No clean people-free photo passed; adjust the concept queries in `config/context.json` or accept it |
 | Workflow red on a duplicate day | The queue step treats an already-posted day as success; a real error is shown in `report.md` |

@@ -10,7 +10,8 @@
   "seasons": {
     "winter": { "months": [11, 12, 1, 2], "note_bn": "শীত" },
     "hemanta": { "months": [10, 3], "note_bn": "হেমন্ত" },
-    "warm": { "months": [4, 5, 6, 7, 8, 9], "note_bn": "গরম" }
+    "summer": { "months": [4, 5], "note_bn": "গরম" },
+    "monsoon": { "months": [6, 7, 8, 9], "note_bn": "বর্ষা" }
   },
   "trends": {
     "enabled": true,
@@ -81,7 +82,11 @@
       "weather": ["fog", "mist", "misty", "rain", "rainy", "morning", "sky", "tree", "trees", "window", "street", "road", "city", "field"],
       "comfort": ["tea", "cup", "mug", "blanket", "wool", "warm", "coffee", "drink", "kettle", "lantern"],
       "nature": ["plant", "leaf", "leaves", "green", "garden", "tree", "flower", "window", "sunlight", "branch"],
-      "books": ["book", "books", "notebook", "paper", "desk", "lamp", "study", "library", "reading", "pages"]
+      "books": ["book", "books", "notebook", "paper", "desk", "lamp", "study", "library", "reading", "pages"],
+      "street": ["street", "road", "lane", "alley", "market", "shutter", "shutters", "pavement", "crossing", "bicycle"],
+      "school": ["school", "classroom", "desk", "desks", "blackboard", "chalk", "bell", "bench", "satchel", "backpack"],
+      "water": ["water", "river", "pond", "rain", "puddle", "drops", "ripple", "ripples", "stream", "surface"],
+      "sky": ["sky", "cloud", "clouds", "dusk", "dawn", "sunset", "sunrise", "horizon", "sunlight", "evening"]
     },
     "queries": {
       "scarf": ["wool scarf still life", "knitted scarf folded", "muffler knit texture", "wool shawl folded"],
@@ -97,7 +102,11 @@
       "weather": ["foggy morning street", "misty winter morning trees", "rain drops window", "foggy field dawn"],
       "comfort": ["cup of tea warm", "hot drink on wooden table", "wool blanket texture", "teapot and cup"],
       "nature": ["green plant by window", "single leaf in sunlight", "potted plant close up", "garden leaves morning"],
-      "books": ["open book on wooden table", "stack of old books", "notebook and pen on desk", "book with cup of tea"]
+      "books": ["open book on wooden table", "stack of old books", "notebook and pen on desk", "book with cup of tea"],
+      "street": ["empty street early morning", "closed market shutters", "bicycle on quiet road", "rain on empty street", "narrow old city lane"],
+      "school": ["empty classroom desks", "school blackboard and chalk", "school bag on bench", "school building gate", "old school bell on wall"],
+      "water": ["raindrops on pond water", "river water surface", "puddle reflection", "water lily pond", "ripples on water"],
+      "sky": ["evening sky and clouds", "sunset over empty field", "sky through tree branches", "dusk sky over the city", "blue sky with soft clouds"]
     }
   }
 }

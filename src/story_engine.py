@@ -16,6 +16,7 @@ repeats a topic used in the last 45 days. The chosen story is recorded in
 
 from __future__ import annotations
 
+import hashlib
 import json
 import logging
 import re
@@ -41,8 +42,11 @@ from .writer import (
 
 LOG = logging.getLogger("khuje.story")
 
-HISTORY_DAYS = 45
+HISTORY_DAYS = 90
+SUBTOPIC_RECENT_DAYS = 21
+CATEGORY_RECENT_DAYS = 5
 BLOCKED_TITLE_DAYS = 60
+WEEKDAY_BONUS = 6
 MIN_WORDS = 180
 MAX_WORDS = 300
 MIN_PARAGRAPHS = 8
@@ -66,6 +70,7 @@ class StoryTopic:
     emotion: str
     reveal: str
     ending: str
+    subtopic: str = ""
     audience: tuple[str, ...] = ()
     seasons: tuple[str, ...] = ()
     weather: tuple[str, ...] = ()
@@ -73,9 +78,11 @@ class StoryTopic:
     hashtags: tuple[str, ...] = ()
 
     def prompt_block(self) -> str:
+        subtopic = f"Sub-topic (keep the angle distinct): {self.subtopic}\n" if self.subtopic else ""
         return (
             f"Topic seed: {self.title_seed}\n"
             f"Category: {self.category}\n"
+            f"{subtopic}"
             f"Character: {self.character}\n"
             f"Desire: {self.desire}\n"
             f"Obstacle: {self.obstacle}\n"
@@ -94,12 +101,14 @@ class StoryResult:
     topic_id: str
     category: str
     title: str
+    subtopic: str = ""
 
     def history_entry(self, day: date) -> dict[str, Any]:
         return {
             "date": day.isoformat(),
             "id": self.topic_id,
             "category": self.category,
+            "subtopic": self.subtopic,
             "title": self.title,
             "source": self.source,
         }
@@ -139,6 +148,7 @@ def load_topics(path: Path) -> tuple[StoryTopic, ...]:
                 emotion=str(item.get("emotion", "")).strip(),
                 reveal=str(item.get("reveal", "")).strip(),
                 ending=str(item.get("ending", "")).strip(),
+                subtopic=str(item.get("subtopic", "")).strip().lower(),
                 audience=_str_tuple(item, "audience"),
                 seasons=_str_tuple(item, "seasons"),
                 weather=_str_tuple(item, "weather"),
@@ -188,7 +198,7 @@ def recent_ids(history: Sequence[dict[str, Any]], day: date, days: int) -> set[s
     return used
 
 
-def recent_categories(history: Sequence[dict[str, Any]], day: date, days: int = 3) -> list[str]:
+def recent_categories(history: Sequence[dict[str, Any]], day: date, days: int = CATEGORY_RECENT_DAYS) -> list[str]:
     cutoff = day - timedelta(days=days)
     found: list[tuple[date, str]] = []
     for entry in history:
@@ -200,6 +210,24 @@ def recent_categories(history: Sequence[dict[str, Any]], day: date, days: int = 
             found.append((when, str(entry.get("category", ""))))
     found.sort()
     return [category for _, category in found]
+
+
+def recent_subtopics(
+    history: Sequence[dict[str, Any]], day: date, days: int = SUBTOPIC_RECENT_DAYS
+) -> set[str]:
+    """Sub-topics used in the last ``days``, so the same angle does not return."""
+    cutoff = day - timedelta(days=days)
+    used: set[str] = set()
+    for entry in history:
+        try:
+            when = date.fromisoformat(str(entry.get("date", "")))
+        except ValueError:
+            continue
+        if when >= cutoff:
+            subtopic = str(entry.get("subtopic", "")).strip().lower()
+            if subtopic:
+                used.add(subtopic)
+    return used
 
 
 def recent_titles(history: Sequence[dict[str, Any]], day: date, days: int = BLOCKED_TITLE_DAYS) -> list[str]:
@@ -225,32 +253,48 @@ def choose_topic(
     season: str = "",
 ) -> StoryTopic:
     used = recent_ids(history, day, HISTORY_DAYS)
-    latest = recent_categories(history, day, 3)
+    latest = recent_categories(history, day, CATEGORY_RECENT_DAYS)
+    subtopics = recent_subtopics(history, day, SUBTOPIC_RECENT_DAYS)
     weekday = day.strftime("%A").lower()
     weather = set(weather_tags)
 
-    best: tuple[float, int, StoryTopic] | None = None
-    for position, topic in enumerate(topics):
-        score = 0.0
+    def score(topic: StoryTopic) -> int:
+        points = 0
         if topic.weekday and topic.weekday == weekday:
-            score += 3
+            points += WEEKDAY_BONUS
         if season and season in topic.seasons:
-            score += 2
+            points += 2
         overlap = weather & set(topic.weather)
         if overlap:
-            score += min(len(overlap), 2)
+            points += min(len(overlap), 2)
         if topic.category and topic.category in latest:
-            score -= 2
+            points -= 2
+        if topic.subtopic and topic.subtopic in subtopics:
+            points -= 4
         if topic.id in used:
-            score -= 100
-        rotated = (position - day.toordinal()) % max(len(topics), 1)
-        key = (score, -rotated)
-        if best is None or key > (best[0], best[1]):
-            best = (score, -rotated, topic)
+            points -= 100
+        return points
 
-    if best is None:
+    def token(topic: StoryTopic) -> str:
+        # A per-day seed: equal-score topics no longer appear in the same order.
+        return hashlib.sha256(f"{day.isoformat()}|{topic.id}".encode("utf-8")).hexdigest()
+
+    def pick(pool: Sequence[StoryTopic]) -> StoryTopic | None:
+        best: tuple[int, str, StoryTopic] | None = None
+        for topic in pool:
+            key = (score(topic), token(topic))
+            if best is None or key > (best[0], best[1]):
+                best = (key[0], key[1], topic)
+        return best[2] if best else None
+
+    # Keep the day's own theme first. Only widen to another weekday's pool when
+    # this weekday has nothing un-used left.
+    same_day = [topic for topic in topics if topic.weekday == weekday]
+    fresh = [topic for topic in topics if topic.id not in used]
+    chosen = pick(same_day) or pick(fresh) or pick(topics)
+    if chosen is None:
         raise ValueError("no story topics configured")
-    return best[2]
+    return chosen
 
 
 def _bangla_only(text: str) -> bool:
@@ -525,12 +569,17 @@ def choose_fallback(
     ideas: Sequence[ContentIdea],
     day: date,
     history: Sequence[dict[str, Any]],
+    season: str = "",
 ) -> ContentIdea | None:
     if not ideas:
         return None
     used = recent_ids(history, day, 60)
     fresh = [idea for idea in ideas if idea.id not in used]
     pool = fresh or list(ideas)
+    if season:
+        seasonal = [idea for idea in pool if season in idea.seasons]
+        if seasonal:
+            pool = seasonal
     index = day.toordinal() % len(pool)
     return pool[index]
 
@@ -582,7 +631,7 @@ def build_daily_story(
         )
     if idea is None:
         fallback = choose_fallback(
-            _fallback_ideas(content_stories, fallback_path), day, history
+            _fallback_ideas(content_stories, fallback_path), day, history, season
         )
         if fallback is None:
             raise ValueError("no curated fallback story is available")
@@ -594,6 +643,7 @@ def build_daily_story(
             topic_id=topic.id,
             category=topic.category,
             title=fallback.display_title,
+            subtopic=topic.subtopic,
         )
 
     return StoryResult(
@@ -603,6 +653,7 @@ def build_daily_story(
         topic_id=topic.id,
         category=topic.category,
         title=idea.display_title,
+        subtopic=topic.subtopic,
     )
 
 

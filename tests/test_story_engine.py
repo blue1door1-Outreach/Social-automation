@@ -12,6 +12,16 @@ from src.writer import build_from_idea
 
 ROOT = Path(__file__).resolve().parent.parent
 
+WEEKDAYS = (
+    "saturday",
+    "sunday",
+    "monday",
+    "tuesday",
+    "wednesday",
+    "thursday",
+    "friday",
+)
+
 
 def _topics():
     return story_engine.load_topics(ROOT / "config" / "story_topics.json")
@@ -19,20 +29,47 @@ def _topics():
 
 def test_topics_cover_every_weekday_with_choices() -> None:
     topics = _topics()
-    assert len(topics) >= 21
+    assert len(topics) >= 84
     per_weekday: dict[str, int] = {}
     for topic in topics:
         per_weekday[topic.weekday] = per_weekday.get(topic.weekday, 0) + 1
-    for weekday in (
-        "saturday",
-        "sunday",
-        "monday",
-        "tuesday",
-        "wednesday",
-        "thursday",
-        "friday",
-    ):
-        assert per_weekday.get(weekday, 0) >= 3, weekday
+    for weekday in WEEKDAYS:
+        assert per_weekday.get(weekday, 0) >= 12, weekday
+
+
+def test_every_topic_has_a_unique_subtopic_within_its_weekday() -> None:
+    seen: set[tuple[str, str]] = set()
+    for topic in _topics():
+        assert topic.subtopic, topic.id
+        key = (topic.weekday, topic.subtopic)
+        assert key not in seen, f"duplicate weekday+subtopic: {key}"
+        seen.add(key)
+
+
+def test_every_weekday_covers_all_four_seasons() -> None:
+    topics = _topics()
+    for weekday in WEEKDAYS:
+        seasons = {season for topic in topics if topic.weekday == weekday for season in topic.seasons}
+        for season in ("winter", "hemanta", "summer", "monsoon"):
+            assert season in seasons, f"{weekday} has no {season} topic"
+
+
+def test_topic_weather_tags_and_concepts_are_known() -> None:
+    from src.idea import load_context
+
+    cfg = load_context(ROOT / "config" / "context.json")
+    concepts = set((cfg.get("photos") or {}).get("queries") or {})
+    known_weather = {
+        "fog", "mist", "morning", "rain", "wet", "damp", "storm", "sunny",
+        "cloudy", "very-cold", "cold", "chilly", "cool", "mild", "warm", "humid",
+    }
+    known_seasons = set((cfg.get("seasons") or {}))
+    for topic in _topics():
+        for tag in topic.weather:
+            assert tag in known_weather, f"{topic.id}: unknown weather tag {tag!r}"
+        for season in topic.seasons:
+            assert season in known_seasons, f"{topic.id}: unknown season {season!r}"
+        assert topic.concept in concepts, f"{topic.id}: unknown concept {topic.concept!r}"
 
 
 def test_topic_rotation_does_not_repeat_for_three_weeks() -> None:
@@ -52,6 +89,68 @@ def test_topic_rotation_does_not_repeat_for_three_weeks() -> None:
     assert len(set(seen)) == len(seen)
 
 
+def test_a_full_cycle_uses_every_topic_once_and_keeps_the_weekday_theme() -> None:
+    topics = _topics()
+    history: list[dict[str, str]] = []
+    day = date(2026, 11, 27)
+    seen: list[str] = []
+    for _ in range(len(topics)):
+        topic = story_engine.choose_topic(
+            topics, day, history=history, weather_tags=("fog", "cold"), season="winter"
+        )
+        assert topic.weekday == day.strftime("%A").lower(), topic.id
+        seen.append(topic.id)
+        history.append(
+            {
+                "date": day.isoformat(),
+                "id": topic.id,
+                "category": topic.category,
+                "subtopic": topic.subtopic,
+            }
+        )
+        day += timedelta(days=1)
+    assert len(set(seen)) == len(seen) == len(topics)
+
+
+def _fallback_ideas():
+    content = load_content(ROOT / "config" / "content.json")
+    return story_engine._fallback_ideas(
+        content.ideas, ROOT / "config" / "story_fallbacks.json"
+    )
+
+
+def test_fallbacks_do_not_repeat_within_two_weeks() -> None:
+    ideas = _fallback_ideas()
+    history: list[dict[str, str]] = []
+    day = date(2026, 11, 27)
+    picked: list[str] = []
+    for _ in range(14):
+        idea = story_engine.choose_fallback(ideas, day, history)
+        assert idea is not None
+        picked.append(idea.id)
+        history.append({"date": day.isoformat(), "id": idea.id})
+        day += timedelta(days=1)
+    assert len(set(picked)) == len(picked)
+
+
+def test_fallbacks_prefer_the_matching_season() -> None:
+    ideas = _fallback_ideas()
+    for season in ("winter", "hemanta", "summer", "monsoon"):
+        idea = story_engine.choose_fallback(ideas, date(2026, 11, 27), [], season)
+        assert idea is not None and season in idea.seasons, season
+
+
+def test_story_hashtags_stay_season_neutral() -> None:
+    brand = load_brand(ROOT / "config" / "brand.json")
+    content = load_content(ROOT / "config" / "content.json")
+    ideas = _fallback_ideas()
+    monsoon = next(idea for idea in ideas if "monsoon" in idea.seasons)
+    draft = build_from_idea(monsoon, brand, content, date(2026, 7, 10))
+    lowered = {tag.lower() for tag in draft.hashtags}
+    assert "#khujenao" in lowered
+    assert not lowered & {"#winterstory", "#winterwear", "#wintermornings", "#winterstyle"}
+
+
 def test_every_curated_fallback_validates_as_a_story() -> None:
     content = load_content(ROOT / "config" / "content.json")
     brand = load_brand(ROOT / "config" / "brand.json")
@@ -59,7 +158,7 @@ def test_every_curated_fallback_validates_as_a_story() -> None:
     ideas = story_engine._fallback_ideas(
         content.ideas, ROOT / "config" / "story_fallbacks.json"
     )
-    assert len(ideas) >= 7
+    assert len(ideas) >= 15
     for idea in ideas:
         draft = build_from_idea(idea, brand, content, date(2026, 11, 27))
         assert draft.format == "story", idea.id

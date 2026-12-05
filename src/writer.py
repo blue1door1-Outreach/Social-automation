@@ -120,11 +120,10 @@ def _hashtags(
     plan: list[tuple[list[str], int]] = []
     if story:
         # A story is not a product post. Lead with the story and local tags so
-        # the tags fit families, students and everyday readers, and keep the
-        # generic fashion pools as filler only.
-        plan.append((story_pool, 5))
+        # the tags fit families, students and everyday readers. Seasonal tags
+        # come from the topic itself, so a summer story never carries #WinterWear.
+        plan.append((story_pool, 6))
         plan.append((local, 2))
-        plan.append((winter, 2))
     else:
         if audience_pool:
             plan.append((audience_pool, 2))
@@ -136,7 +135,7 @@ def _hashtags(
         for tag in pool[:quota]:
             add(tag)
 
-    filler = story_pool + audience_pool + winter + local
+    filler = story_pool + audience_pool + ([] if story else winter) + local
     rng.shuffle(filler)
     for tag in filler:
         add(tag)

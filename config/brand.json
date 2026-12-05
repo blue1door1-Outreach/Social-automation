@@ -89,18 +89,22 @@
     ],
     "story": [
       "#BanglaStory",
-      "#WinterStory",
       "#DhakaDiaries",
       "#EverydayBangladesh",
-      "#Bangladesh",
       "#FamilyStory",
       "#Kindness",
       "#Nostalgia",
       "#DeshiLife",
-      "#WinterMornings",
       "#StoryOfTheDay",
-      "#BangladeshiLife"
+      "#BangladeshiLife",
+      "#EverydayStory",
+      "#DeshiStory",
+      "#SlowLiving"
     ],
+    "season_winter": ["#WinterStory", "#WinterMornings", "#WinterDiaries"],
+    "season_hemanta": ["#HemantaStory", "#AutumnStory", "#MorningMist"],
+    "season_summer": ["#SummerStory", "#SummerDiaries", "#SummerEvenings"],
+    "season_monsoon": ["#MonsoonStory", "#RainyDayStory", "#MonsoonDiaries"],
     "students": [
       "#StudentLife",
       "#CollegeLife",

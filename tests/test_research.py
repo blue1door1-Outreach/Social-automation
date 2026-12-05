@@ -88,5 +88,9 @@ def test_collect_dedupes_titles(monkeypatch: pytest.MonkeyPatch, research_config
         datetime(2026, 11, 22, 7, 0, tzinfo=timezone.utc),
     )
     monkeypatch.setattr(research, "fetch_google_news", lambda session, query: [same, duplicate])
-    signals, _ = research.collect(session=object(), config=research_config)  # type: ignore[arg-type]
+    signals, _ = research.collect(
+        session=object(),  # type: ignore[arg-type]
+        config=research_config,
+        now=datetime(2026, 11, 23, 12, 0, tzinfo=timezone.utc),
+    )
     assert len(signals) == 1

@@ -100,7 +100,8 @@ def test_season_windows() -> None:
     cfg = load_context(ROOT / "config" / "context.json")
     assert season_for(date(2026, 1, 4), cfg)[0] == "winter"
     assert season_for(date(2026, 10, 4), cfg)[0] == "hemanta"
-    assert season_for(date(2026, 7, 4), cfg)[0] == "warm"
+    assert season_for(date(2026, 4, 4), cfg)[0] == "summer"
+    assert season_for(date(2026, 7, 4), cfg)[0] == "monsoon"
 
 
 def _png(colour: tuple[int, int, int], size: int = 1200) -> bytes:

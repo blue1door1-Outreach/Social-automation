@@ -93,7 +93,7 @@ def test_context_config_loads() -> None:
     season, _ = season_for(date(2026, 12, 15), cfg)
     assert season == "winter"
     season, _ = season_for(date(2026, 6, 15), cfg)
-    assert season == "warm"
+    assert season == "monsoon"
 
 
 def test_every_idea_has_a_concept_with_queries() -> None:

@@ -87,6 +87,14 @@
       "subtopic": "packet-kept-aside",
       "title": "হোস্টেলের রাতে যে থার্মোসটা কেউ রেখে যেত",
       "source": "curated-story"
+    },
+    {
+      "date": "2026-12-10",
+      "id": "student-library-window",
+      "category": "students",
+      "subtopic": "empty-chair-by-window",
+      "title": "লাইব্রেরির কোনার কাঠের চেয়ারটা কেউ ছুঁত না",
+      "source": "gemini-story"
     }
   ]
 }

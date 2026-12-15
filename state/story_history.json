@@ -127,6 +127,14 @@
       "subtopic": "river-boatman",
       "title": "জানালার পাশের গাছটা শীতে নতুন পাতা দিল",
       "source": "curated-story"
+    },
+    {
+      "date": "2026-12-16",
+      "id": "kindness-bus-fare",
+      "category": "kindness",
+      "subtopic": "bus-fare-forgiven",
+      "title": "চলন্ত বাসের ভিড়ে কনডাক্টর কেন ছেলেটির দিকে হাত বাড়ালেন না",
+      "source": "gemini-story"
     }
   ]
 }

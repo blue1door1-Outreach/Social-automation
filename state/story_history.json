@@ -143,6 +143,14 @@
       "subtopic": "hostel-thermos",
       "title": "রিকশাওয়ালার জন্য চায়ের দোকানে একটা কাপ রোজ রাখা হত",
       "source": "curated-story"
+    },
+    {
+      "date": "2026-12-18",
+      "id": "nostalgia-old-clock",
+      "category": "nostalgia",
+      "subtopic": "slow-clock",
+      "title": "দেয়ালঘড়িটা কেন রোজ দশ মিনিট পিছিয়ে থাকে",
+      "source": "gemini-story"
     }
   ]
 }

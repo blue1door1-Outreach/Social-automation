@@ -151,6 +151,14 @@
       "subtopic": "slow-clock",
       "title": "দেয়ালঘড়িটা কেন রোজ দশ মিনিট পিছিয়ে থাকে",
       "source": "gemini-story"
+    },
+    {
+      "date": "2026-12-19",
+      "id": "seasonal-rickshaw-december",
+      "category": "seasonal",
+      "subtopic": "first-day-commute",
+      "title": "বাবার পকেটে সবসময় একটা ছোট্ট তালিকা থাকত",
+      "source": "curated-story"
     }
   ]
 }

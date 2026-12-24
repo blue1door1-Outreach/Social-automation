@@ -191,6 +191,14 @@
       "subtopic": "neighbour-keeps-gate",
       "title": "রিকশাওয়ালার জন্য চায়ের দোকানে একটা কাপ রোজ রাখা হত",
       "source": "curated-story"
+    },
+    {
+      "date": "2026-12-24",
+      "id": "student-lost-gloves",
+      "category": "students",
+      "subtopic": "gloves-on-the-bench",
+      "title": "স্কুলের শেষ বেঞ্চে কেন পড়ে ছিল একজোড়া সুতির দস্তানা",
+      "source": "gemini-story"
     }
   ]
 }

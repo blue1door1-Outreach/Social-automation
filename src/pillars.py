@@ -14,9 +14,26 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Mapping, Sequence
 
-from . import halal
+from . import catalog, halal
 
 ROOT = Path(__file__).resolve().parent.parent
+
+
+def bangla_number(value: int | str) -> str:
+    """Write 750 as ৭৫০ for Bangla captions and cards."""
+    return str(value).translate(str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯"))
+
+
+def delivery_line(plan: Mapping[str, Any]) -> str:
+    store = plan.get("store") or {}
+    inside = store.get("delivery_inside_dhaka_bdt")
+    outside = store.get("delivery_outside_dhaka_bdt")
+    parts: list[str] = []
+    if inside is not None:
+        parts.append(f"ঢাকার ভিতরে ডেলিভারি {bangla_number(inside)}৳")
+    if outside is not None:
+        parts.append(f"ঢাকার বাইরে {bangla_number(outside)}৳")
+    return ", ".join(parts)
 
 
 @dataclass(frozen=True)
@@ -242,6 +259,125 @@ def product_item(
         concept=str(store_product.get("concept") or product.get("category") or "knit"),
         meta={"product_id": product.get("id"), "name_bn": name_bn},
     )
+
+
+# --------------------------------------------------------------------------- #
+# Product (real khujenao.com catalogue)
+# --------------------------------------------------------------------------- #
+
+
+def catalog_product_item(
+    *,
+    product: Mapping[str, Any],
+    plan: Mapping[str, Any],
+) -> ContentItem:
+    """Build a product post from a ``config/catalog.json`` entry.
+
+    Prices and delivery charges are only written when ``store.show_prices`` is
+    on and the numbers are real, so the caption never makes an unverified claim.
+    """
+    kicker, label = pillar_labels(plan, "product")
+    name = str(product.get("name_bn") or product.get("name_en") or "").strip()
+    line = str(product.get("line_bn") or "").strip()
+    url = str(product.get("url") or "").strip()
+    colours = catalog.colour_images(product)
+    labels = [colour_label for _, colour_label, _ in colours if colour_label]
+    show_price = bool((plan.get("store") or {}).get("show_prices", False))
+    price = product.get("price_bdt")
+    cta = order_cta(plan)
+    question = "শীতে আপনার জন্য কোন রঙটা সবচেয়ে ভালো লাগবে?"
+    colour_line = ("রঙ: " + ", ".join(labels)) if labels else ""
+    price_line = f"দাম: ৳{bangla_number(price)}" if (show_price and price is not None) else ""
+    delivery = delivery_line(plan)
+    facts = "\n".join(part for part in (colour_line, price_line, delivery) if part)
+    order_line = f"{cta}, অথবা ওয়েবসাইটে অর্ডার করুন: {url}" if url else cta
+    caption = "\n\n".join(
+        part
+        for part in (
+            f"শীতের গরম কাপড় — {name}" if name else "",
+            line,
+            facts,
+            order_line,
+            question,
+            store_line(plan),
+        )
+        if part and part.strip()
+    )
+    beats = tuple(
+        dict.fromkeys(
+            beat
+            for beat in (
+                _clip(name, 40),
+                _clip(line, 62),
+                _clip(colour_line, 64),
+                _clip(cta, 40),
+                _clip(question, 54),
+            )
+            if beat
+        )
+    )
+    first_comment = (
+        f"প্রোডাক্ট লিংক: {url}\nসাইজ ও অর্ডার নিয়ে জানতে ইনবক্স করুন।" if url else cta
+    )
+    return ContentItem(
+        pillar="product",
+        slug=f"product-{product.get('id') or 'item'}",
+        title_bn=name,
+        caption=caption.strip(),
+        hashtags=plan_hashtags(plan, "product", "facebook"),
+        first_comment=first_comment,
+        beats=beats,
+        audio_text=" ".join(beats),
+        kicker_bn=kicker,
+        label_bn=label,
+        concept=str(product.get("concept") or "hoodie"),
+        meta={
+            "product_id": product.get("id"),
+            "name_bn": name,
+            "url": url,
+            "price_bdt": price,
+            "colours": labels,
+            "images": [image for _, _, image in colours],
+        },
+    )
+
+
+def product_carousel_cards(
+    product: Mapping[str, Any],
+    item: ContentItem,
+    plan: Mapping[str, Any],
+) -> list[tuple[str, str, int | None]]:
+    """Return (headline, subline, colour_index) for a product carousel.
+
+    ``colour_index`` is the position in the product's people-free colour list,
+    or ``None`` for a text-only card (the call to action).
+    """
+    labels = [colour_label for _, colour_label, _ in catalog.colour_images(product) if colour_label]
+    show_price = bool((plan.get("store") or {}).get("show_prices", False))
+    price = product.get("price_bdt")
+    delivery = delivery_line(plan)
+    material = str(product.get("material_bn") or "").strip()
+    detail_bits: list[str] = []
+    if show_price and price is not None:
+        detail_bits.append(f"দাম ৳{bangla_number(price)}")
+    if delivery:
+        detail_bits.append(delivery)
+    detail_sub = ("। ".join(detail_bits) + "।") if detail_bits else ""
+    if len(labels) > 2:
+        detail_photo: int | None = 2
+    elif len(labels) == 2:
+        detail_photo = 1
+    else:
+        detail_photo = 0
+
+    cards: list[tuple[str, str, int | None]] = [
+        (item.title_bn, str(product.get("line_bn") or "").strip(), 0)
+    ]
+    if len(labels) > 1:
+        cards.append(("রঙ বেছে নিন", " · ".join(labels), 1))
+    cards.append((material or "শীতের আরাম", detail_sub, detail_photo))
+    cards.append((order_cta(plan), "প্রোডাক্ট লিংক প্রথম কমেন্টে দেওয়া আছে।", None))
+    return cards
 
 
 # --------------------------------------------------------------------------- #

@@ -1,10 +1,12 @@
 {
   "timezone": "Asia/Dhaka",
   "store": {
-    "url": "",
+    "url": "https://www.khujenao.com",
     "order_cta_bn": "অর্ডার করতে ইনবক্স করুন",
     "brand_line_bn": "শীতের গরম কাপড়ের খোঁজে — Khuje Nao",
-    "show_prices": false
+    "show_prices": true,
+    "delivery_inside_dhaka_bdt": 80,
+    "delivery_outside_dhaka_bdt": 120
   },
   "platforms": {
     "facebook": { "due_local": "09:00", "daily_story": "card" },
@@ -13,7 +15,7 @@
   "pillars": {
     "story": { "label_bn": "শীতের গল্প", "kicker_bn": "শীতের গল্প" },
     "utility": { "label_bn": "শীতের টিপস", "kicker_bn": "শীতের টিপস" },
-    "product": { "label_bn": "শীতের গরম কাপড়", "kicker_bn": "নতুন এসেছে" },
+    "product": { "label_bn": "উইন্টার কালেকশন", "kicker_bn": "শীতের গরম কাপড়" },
     "proof": { "label_bn": "কাস্টমারদের কথা", "kicker_bn": "আপনাদের কথা" }
   },
   "weekly": {
@@ -41,8 +43,8 @@
       "instagram": ["#KhujeNao", "#WinterTips", "#WinterCare", "#Layering", "#Knitwear", "#DhakaShopping", "#Bangladesh", "#DeshiLife"]
     },
     "product": {
-      "facebook": ["#KhujeNao", "#WinterCollection", "#DhakaShopping", "#KidsWinterWear"],
-      "instagram": ["#KhujeNao", "#WinterCollection", "#DhakaShopping", "#KidsWinterWear", "#WinterWear", "#Knitwear", "#Bangladesh", "#WinterStyle"]
+      "facebook": ["#KhujeNao", "#WinterCollection", "#DhakaShopping", "#Hoodie"],
+      "instagram": ["#KhujeNao", "#WinterCollection", "#DhakaShopping", "#WinterWear", "#Hoodie", "#WinterStyle", "#Bangladesh", "#Dhaka"]
     },
     "proof": {
       "facebook": ["#KhujeNao", "#CustomerReview", "#DhakaShopping", "#WinterWear"],

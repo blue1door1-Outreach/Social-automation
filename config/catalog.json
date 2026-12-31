@@ -1,0 +1,163 @@
+{
+  "store_url": "https://www.khujenao.com",
+  "checked": "2026-12-31",
+  "notes": [
+    "Real products from khujenao.com. Every colour photo listed here is a flat-lay or hanger shot with no people, faces or hands; model shots were left out for the halal media rule.",
+    "Prices and colour photos were read from the store on 2026-12-31 and each label was checked against the photo. Re-check a product page before its post is scheduled.",
+    "Store image filenames do not always match the colour inside the photo (for example varsity's grey-1200.webp shows the black jacket), so trust the label_bn and the photo, not the filename.",
+    "Some photos carry small decorative prints (cat, bow, teddy, English lettering); these five were picked because they are people-free. The kids set uses its plain lavender photo, not the teddy one.",
+    "To add a product: copy an entry, use the store product slug as id, and list only people-free image URLs."
+  ],
+  "products": [
+    {
+      "id": "stylish-cotton-varsity-jacket",
+      "name_bn": "ভার্সিটি জ্যাকেট",
+      "name_en": "Stylish Cotton Varsity Jacket",
+      "url": "https://www.khujenao.com/products/stylish-cotton-varsity-jacket/",
+      "price_bdt": 750,
+      "material_bn": "কটন",
+      "line_bn": "কটন ফেব্রিকের ভার্সিটি জ্যাকেট — শীতে ট্রেন্ডি আর আরামদায়ক।",
+      "concept": "jacket",
+      "colours": [
+        {
+          "slug": "maroon",
+          "label_bn": "মেরুন",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-cotton-varsity-jacket/maroon-1200.webp"
+        },
+        {
+          "slug": "black",
+          "label_bn": "কালো",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-cotton-varsity-jacket/grey-1200.webp"
+        },
+        {
+          "slug": "navy",
+          "label_bn": "নেভি",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-cotton-varsity-jacket/black-1200.webp"
+        }
+      ]
+    },
+    {
+      "id": "stylish-crew-neck-sweatshirt",
+      "name_bn": "ক্রু নেক সোয়েটশার্ট",
+      "name_en": "Stylish Crew Neck Sweatshirt",
+      "url": "https://www.khujenao.com/products/stylish-crew-neck-sweatshirt/",
+      "price_bdt": 700,
+      "material_bn": "রিবড কটন",
+      "line_bn": "২/২ রিবড টেক্সচারের সোয়েটশার্ট — সকাল-সন্ধ্যার হালকা শীতে আরামদায়ক।",
+      "concept": "sweatshirt",
+      "colours": [
+        {
+          "slug": "mustard",
+          "label_bn": "মাস্টার্ড",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-crew-neck-sweatshirt/orange-1200.webp"
+        },
+        {
+          "slug": "blue",
+          "label_bn": "নীল",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-crew-neck-sweatshirt/blue-1200.webp"
+        },
+        {
+          "slug": "maroon",
+          "label_bn": "মেরুন",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-crew-neck-sweatshirt/maroon-1200.webp"
+        },
+        {
+          "slug": "black",
+          "label_bn": "কালো",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-crew-neck-sweatshirt/black-1200.webp"
+        }
+      ]
+    },
+    {
+      "id": "stylish-high-neck-sweatshirt",
+      "name_bn": "হাই নেক হাফ-জিপ সোয়েটশার্ট",
+      "name_en": "Stylish High Neck Sweatshirt",
+      "url": "https://www.khujenao.com/products/stylish-high-neck-sweatshirt/",
+      "price_bdt": 750,
+      "material_bn": "রিবড ফেব্রিক",
+      "line_bn": "হাফ-জিপার হাই নেক — শীতের সকালে আর সন্ধ্যায় গলার আরাম।",
+      "concept": "sweatshirt",
+      "colours": [
+        {
+          "slug": "maroon",
+          "label_bn": "মেরুন",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-high-neck-sweatshirt/maroon-1200.webp"
+        },
+        {
+          "slug": "green",
+          "label_bn": "সবুজ",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-high-neck-sweatshirt/teal-1200.webp"
+        },
+        {
+          "slug": "navy",
+          "label_bn": "নেভি",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-high-neck-sweatshirt/navy-1200.webp"
+        },
+        {
+          "slug": "mustard",
+          "label_bn": "মাস্টার্ড",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-high-neck-sweatshirt/orange-1200.webp"
+        }
+      ]
+    },
+    {
+      "id": "trendy-stylish-ladies-hoodie",
+      "name_bn": "ক্যাট ডিজাইন লেডিস হুডি",
+      "name_en": "Trendy Stylish Ladies Hoodie",
+      "url": "https://www.khujenao.com/products/trendy-stylish-ladies-hoodie/",
+      "price_bdt": 800,
+      "material_bn": "",
+      "line_bn": "শীতে ঘরে-বাইরে পরার জন্য আরামদায়ক হুডি, ক্যাট ডিজাইনে।",
+      "concept": "hoodie",
+      "colours": [
+        {
+          "slug": "pink",
+          "label_bn": "গোলাপি-সাদা",
+          "image": "https://img.khujenao.com/images/shopbase/trendy-stylish-ladies-hoodie/pink-1200.webp"
+        },
+        {
+          "slug": "black",
+          "label_bn": "কালো-সাদা",
+          "image": "https://img.khujenao.com/images/shopbase/trendy-stylish-ladies-hoodie/blue-1200.webp"
+        },
+        {
+          "slug": "purple",
+          "label_bn": "পার্পল-সাদা",
+          "image": "https://img.khujenao.com/images/shopbase/trendy-stylish-ladies-hoodie/purple-1200.webp"
+        },
+        {
+          "slug": "maroon",
+          "label_bn": "মেরুন-সাদা",
+          "image": "https://img.khujenao.com/images/shopbase/trendy-stylish-ladies-hoodie/red-1200.webp"
+        }
+      ]
+    },
+    {
+      "id": "stylish-trendy-kids-hoodie-set-2",
+      "name_bn": "কিডস হুডি সেট",
+      "name_en": "Stylish Trendy Kids Hoodie Set",
+      "url": "https://www.khujenao.com/products/stylish-trendy-kids-hoodie-set-2/",
+      "price_bdt": 750,
+      "material_bn": "",
+      "line_bn": "হুডি আর প্যান্ট — বাচ্চার শীতের পোশাক দুটোই একসেটে।",
+      "concept": "kids",
+      "colours": [
+        {
+          "slug": "pink",
+          "label_bn": "গোলাপি",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-trendy-kids-hoodie-set-2/pink-1200.webp"
+        },
+        {
+          "slug": "red",
+          "label_bn": "লাল",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-trendy-kids-hoodie-set-2/red-1200.webp"
+        },
+        {
+          "slug": "lavender",
+          "label_bn": "ল্যাভেন্ডার",
+          "image": "https://img.khujenao.com/images/shopbase/stylish-trendy-kids-hoodie-set-2/lavender-1200.webp"
+        }
+      ]
+    }
+  ]
+}

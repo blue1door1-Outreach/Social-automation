@@ -147,6 +147,8 @@ html, body { width: 1080px; height: 1350px; overflow: hidden; background: __PAPE
         font-family: 'BNSans', 'Segoe UI', Roboto, 'DejaVu Sans', Arial, sans-serif; color: __INK__; }
 .photo { position: absolute; top: 0; left: 0; width: 1080px; height: 600px; overflow: hidden; background: __TAUPE__; }
 .photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.photo.contain { background: __MAT__; }
+.photo.contain img { object-fit: contain; padding: 22px 40px 132px; }
 .scrim { position: absolute; top: 0; left: 0; width: 1080px; height: 300px;
          background: linear-gradient(to bottom, rgba(28,20,9,.68), rgba(28,20,9,.30) 55%, rgba(28,20,9,0)); }
 .fade { position: absolute; top: 430px; left: 0; width: 1080px; height: 170px;
@@ -221,6 +223,7 @@ def _build_html(
     cta: str,
     place: str,
     photo_path: Path | None,
+    photo_fit: str = "cover",
 ) -> str:
     ink = brand.color("ink", "#594E38")
     muted = brand.color("muted", "#7E7363")
@@ -228,6 +231,7 @@ def _build_html(
     taupe = brand.color("secondary", "#ADB7B3")
     paper = brand.color("surface", "#FFFBF9")
     rule = _mix_hex(taupe, paper, 0.45)
+    mat = _mix_hex(sand, paper, 0.62)
 
     css = (
         _CSS.replace("__SERIF__", _font_data_uri("NotoSerifBengali-Bold.ttf"))
@@ -239,14 +243,21 @@ def _build_html(
         .replace("__TAUPE__", taupe)
         .replace("__PAPER__", paper)
         .replace("__RULE__", rule)
+        .replace("__MAT__", mat)
     )
 
     if photo_path is not None:
         encoded = base64.b64encode(Path(photo_path).read_bytes()).decode("ascii")
-        photo_block = (
-            f'<div class="photo"><img src="data:image/jpeg;base64,{encoded}" alt=""></div>'
-            '<div class="scrim"></div><div class="fade"></div>'
-        )
+        if photo_fit == "contain":
+            photo_block = (
+                f'<div class="photo contain"><img src="data:image/jpeg;base64,{encoded}" alt=""></div>'
+                '<div class="scrim"></div><div class="fade" style="top: 492px; height: 108px;"></div>'
+            )
+        else:
+            photo_block = (
+                f'<div class="photo"><img src="data:image/jpeg;base64,{encoded}" alt=""></div>'
+                '<div class="scrim"></div><div class="fade"></div>'
+            )
         head_style = (
             "top: 44px; color: #FFFBF9; "
             "text-shadow: 0 1px 4px rgba(18,12,4,.9), 0 2px 18px rgba(18,12,4,.6);"
@@ -301,6 +312,7 @@ def _render_chrome(
     photo_path: Path | None,
     chrome: str,
     timeout: int = 90,
+    photo_fit: str = "cover",
 ) -> ImageMeta:
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
@@ -316,6 +328,7 @@ def _render_chrome(
             cta=cta,
             place=place,
             photo_path=photo_path,
+            photo_fit=photo_fit,
         ),
         encoding="utf-8",
     )
@@ -697,12 +710,16 @@ def render(
     photo: Path | None = None,
     cta: str = "",
     place: str = "",
+    photo_fit: str = "cover",
 ) -> ImageMeta:
     """Render the daily graphic and return its metadata.
 
     Bengali text (or a photo) is routed to headless Chrome. Plain ASCII with no
     photo uses the Pillow layout so previews still work on a machine without
     Chrome.
+
+    ``photo_fit="contain"`` keeps a whole product photo visible on a soft mat
+    instead of cropping it to the 1080x600 band; it is meant for product cards.
     """
     out_path = Path(out_path)
     cta = cta or brand.cta_text
@@ -730,6 +747,7 @@ def render(
             place=place,
             photo_path=photo,
             chrome=chrome,
+            photo_fit=photo_fit,
         )
 
     if photo is not None:
@@ -747,6 +765,7 @@ def render(
                 place=place,
                 photo_path=photo,
                 chrome=chrome,
+                photo_fit=photo_fit,
             )
 
     return _render_pillow(

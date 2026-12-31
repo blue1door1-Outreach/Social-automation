@@ -21,6 +21,14 @@ def test_banned_wording_is_caught() -> None:
     assert halal.text_problems("আজ সন্ধ্যায় একটা গান শোনা হবে") != []
     assert halal.text_problems("লটারিতে ভাগ্য পরীক্ষা করুন") != []
     assert halal.text_problems("১০০% গ্যারান্টি") != []
+    assert halal.text_problems("আজ মদ খাওয়া হবে") != []
+    assert halal.text_problems("ঈদের ছাড় চলছে") != []
+
+
+def test_bangla_words_inside_clean_words_are_not_flagged() -> None:
+    # আরামদায়ক contains মদ, ছাড়া contains ছাড়, সেলাই contains সেল.
+    clean = "শীতে আরামদায়ক হুডি, সেলাই আর ছাড়া ছাড়া রং।"
+    assert halal.text_problems(clean) == []
 
 
 def test_visual_keywords_are_checked() -> None:

@@ -53,9 +53,36 @@ def load(path: Path | None = None) -> HalalConfig:
     )
 
 
+_BANGLA = r"\u0980-\u09FF"
+
+
+# Bangla vowel signs, nukta, candrabindu, anusvara, visarga and virama are not
+# letters on their own; stripping them leaves the base letters of a word.
+_BANGLA_MARKS = "\u0981\u0982\u0983\u09bc\u09be\u09bf\u09c0\u09c1\u09c2\u09c3\u09c4\u09c7\u09c8\u09cb\u09cc\u09cd"
+
+
+def _base_letters(phrase: str) -> int:
+    return sum(
+        1 for ch in phrase if "\u0980" <= ch <= "\u09ff" and ch not in _BANGLA_MARKS
+    )
+
+
 def _contains(text: str, phrase: str) -> bool:
+    """Match a word or phrase, allowing Bangla suffixes on longer words.
+
+    A plain substring check is wrong for Bangla: ``মদ`` (alcohol) sits inside
+    ``আরামদায়ক`` (comfortable), ``ছাড়`` (discount) inside ``ছাড়া`` (without)
+    and ``সেল`` (sale) inside ``সেলাই`` (sewing). So a Bangla phrase must start
+    at a word boundary. One- and two-letter words must also end at a word
+    boundary; longer words may carry a suffix like ``লটারিতে`` or ``মাদকের``.
+    """
     if re.fullmatch(r"[a-z0-9 ]+", phrase):
         return re.search(rf"\b{re.escape(phrase)}\b", text.lower()) is not None
+    if re.search(rf"[{_BANGLA}]", phrase):
+        left = rf"(?<![{_BANGLA}])"
+        single_word = " " not in phrase
+        right = rf"(?![{_BANGLA}])" if single_word and _base_letters(phrase) <= 2 else ""
+        return re.search(f"{left}{re.escape(phrase)}{right}", text) is not None
     return phrase in text
 
 

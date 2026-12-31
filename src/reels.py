@@ -72,6 +72,12 @@ _FIT_JS = """
 """
 
 
+_LIGHT_SCRIM = (
+    "background:linear-gradient(to bottom, rgba(18,12,4,.40) 0%, rgba(18,12,4,0) 16%, "
+    "rgba(18,12,4,.05) 52%, rgba(18,12,4,.86) 78%, rgba(18,12,4,.95) 100%)"
+)
+
+
 def _build_html(
     *,
     brand: Brand,
@@ -80,6 +86,7 @@ def _build_html(
     kicker: str,
     footer_left: str,
     footer_right: str,
+    light_scrim: bool = False,
 ) -> str:
     css = (
         _CSS.replace("__SERIF__", graphics._font_data_uri("NotoSerifBengali-Bold.ttf"))
@@ -87,10 +94,11 @@ def _build_html(
     )
     encoded = base64.b64encode(Path(background).read_bytes()).decode("ascii")
     place = brand.location_bn or brand.location.split(",")[0].strip()
+    scrim_style = f' style="{_LIGHT_SCRIM}"' if light_scrim else ""
     return f"""<!doctype html><html lang="bn"><head><meta charset="utf-8"><style>{css}</style></head><body>
 <div class="scene">
   <img class="bg" src="data:image/jpeg;base64,{encoded}" alt="">
-  <div class="scrim"></div>
+  <div class="scrim"{scrim_style}></div>
   <div class="head"><div>{html_module.escape(brand.name.upper())}</div><div>{html_module.escape(place.upper())}</div></div>
   <div class="kicker">{html_module.escape(kicker)}</div>
   <div class="text">{html_module.escape(headline)}</div>
@@ -110,6 +118,7 @@ def render_frame(
     footer_right: str = "",
     chrome: str | None = None,
     timeout: int = 90,
+    light_scrim: bool = False,
 ) -> Path:
     out_png = Path(out_png)
     out_png.parent.mkdir(parents=True, exist_ok=True)
@@ -125,6 +134,7 @@ def render_frame(
             kicker=kicker,
             footer_left=footer_left,
             footer_right=footer_right,
+            light_scrim=light_scrim,
         ),
         encoding="utf-8",
     )
@@ -195,7 +205,8 @@ def build_reel(
     *,
     brand: Brand,
     beats: list[str] | tuple[str, ...],
-    background: Path,
+    background: Path | None = None,
+    backgrounds: list[Path] | tuple[Path, ...] = (),
     audio: Path | None = None,
     seconds_per_beat: float = 3.2,
     transition: float = 0.45,
@@ -203,12 +214,23 @@ def build_reel(
     footer_left: str = "",
     footer_right: str = "",
     chrome: str | None = None,
+    light_scrim: bool = False,
 ) -> ReelMeta:
+    """Render a reel from Bangla beats.
+
+    ``background`` is used for every beat, or pass ``backgrounds`` to give each
+    beat its own image (cycled if there are fewer images than beats). This is
+    how product reels show several colour photos.
+    """
     beats = [beat.strip() for beat in beats if beat and beat.strip()]
     if not beats:
         raise ReelError("a reel needs at least one beat")
-    if not Path(background).exists():
-        raise ReelError(f"background not found: {background}")
+    choices = [Path(item) for item in backgrounds] or ([Path(background)] if background else [])
+    if not choices:
+        raise ReelError("a reel needs a background image")
+    for choice in choices:
+        if not choice.exists():
+            raise ReelError(f"background not found: {choice}")
     if not shutil.which("ffmpeg") or not shutil.which("ffprobe"):
         raise ReelError("ffmpeg/ffprobe are required for reels")
     out_path = Path(out_path)
@@ -223,12 +245,13 @@ def build_reel(
             render_frame(
                 out_path.parent / f"_frame-{index + 1}.png",
                 brand=brand,
-                background=Path(background),
+                background=choices[index % len(choices)],
                 headline=beat,
                 kicker=kicker,
                 footer_left=footer_left,
                 footer_right=footer_right,
                 chrome=chrome,
+                light_scrim=light_scrim,
             )
         )
 

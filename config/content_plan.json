@@ -1,0 +1,52 @@
+{
+  "timezone": "Asia/Dhaka",
+  "store": {
+    "url": "",
+    "order_cta_bn": "অর্ডার করতে ইনবক্স করুন",
+    "brand_line_bn": "শীতের গরম কাপড়ের খোঁজে — Khuje Nao",
+    "show_prices": false
+  },
+  "platforms": {
+    "facebook": { "due_local": "09:00", "daily_story": "card" },
+    "instagram": { "due_local": "20:30", "daily_story": "reel" }
+  },
+  "pillars": {
+    "story": { "label_bn": "শীতের গল্প", "kicker_bn": "শীতের গল্প" },
+    "utility": { "label_bn": "শীতের টিপস", "kicker_bn": "শীতের টিপস" },
+    "product": { "label_bn": "শীতের গরম কাপড়", "kicker_bn": "নতুন এসেছে" },
+    "proof": { "label_bn": "কাস্টমারদের কথা", "kicker_bn": "আপনাদের কথা" }
+  },
+  "weekly": {
+    "saturday": "story",
+    "sunday": "story",
+    "monday": "utility",
+    "tuesday": "product",
+    "wednesday": "story",
+    "thursday": "story",
+    "friday": "proof"
+  },
+  "formats": {
+    "story": { "facebook": "card", "instagram": "reel" },
+    "utility": { "facebook": "reel", "instagram": "reel" },
+    "product": { "facebook": "carousel", "instagram": "carousel" },
+    "proof": { "facebook": "card", "instagram": "carousel" }
+  },
+  "hashtags": {
+    "story": {
+      "facebook": ["#KhujeNao", "#BanglaStory", "#DhakaDiaries", "#EverydayBangladesh"],
+      "instagram": ["#KhujeNao", "#BanglaStory", "#DhakaDiaries", "#WinterStory", "#EverydayBangladesh", "#DeshiLife", "#SlowLiving", "#Bangladesh"]
+    },
+    "utility": {
+      "facebook": ["#KhujeNao", "#WinterTips", "#DhakaDiaries", "#WinterCare"],
+      "instagram": ["#KhujeNao", "#WinterTips", "#WinterCare", "#Layering", "#Knitwear", "#DhakaShopping", "#Bangladesh", "#DeshiLife"]
+    },
+    "product": {
+      "facebook": ["#KhujeNao", "#WinterCollection", "#DhakaShopping", "#KidsWinterWear"],
+      "instagram": ["#KhujeNao", "#WinterCollection", "#DhakaShopping", "#KidsWinterWear", "#WinterWear", "#Knitwear", "#Bangladesh", "#WinterStyle"]
+    },
+    "proof": {
+      "facebook": ["#KhujeNao", "#CustomerReview", "#DhakaShopping", "#WinterWear"],
+      "instagram": ["#KhujeNao", "#CustomerReview", "#DhakaShopping", "#WinterWear", "#Bangladesh", "#DeshiLife", "#WinterStyle", "#FamilyStory"]
+    }
+  }
+}

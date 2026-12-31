@@ -1,3 +1,5 @@
 Pillow>=10.4,<13
 requests>=2.31,<3
 tzdata>=2024.1
+edge-tts>=7.0,<8
+gTTS>=2.5,<3

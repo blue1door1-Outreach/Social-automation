@@ -1,0 +1,37 @@
+{
+  "policy": "halal",
+  "notes": [
+    "Every asset (caption, card, reel, audio) is checked against these rules before it is scheduled.",
+    "No music, no beats, no instruments. Voiceover and natural ambience only.",
+    "No people in images or video: no faces, no models, no women.",
+    "No haram imagery or wording: alcohol, gambling, dating, riba/loans, violence, politics, religious controversy."
+  ],
+  "audio": {
+    "allow_music": false,
+    "voice": "bn-BD-PradeepNeural",
+    "fallback_voice": "bn-BD-NabanitaNeural",
+    "rate": "-4%",
+    "ambience": ["silence", "rain", "wind"],
+    "default_ambience": "silence"
+  },
+  "text_banned": [
+    "গান", "গায়ক", "সঙ্গীত", "মিউজিক", "বাজনা", "নাচ", "সিনেমা", "ছবি মুক্তি", "অভিনেতা", "অভিনেত্রী",
+    "জুয়া", "লটারি", "বেটিং", "সুদ", "ঋণ", "লোন", "লাকি ড্র", "ডেটিং", "প্রেমিকা", "প্রেমিক", "রোমান্স",
+    "মদ", "বিয়ার", "সিগারেট", "ধূমপান", "মাদক", "অশ্লীল", "কুৎসা",
+    "নির্বাচন", "রাজনীতি", "সরকার", "মিছিল", "হরতাল", "সন্ত্রাস", "হামলা", "যুদ্ধ",
+    "মৃত্যু", "মারা গেল", "মারা যায়", "নিহত", "দুর্ঘটনা", "সুইসাইড", "আত্মহত্যা",
+    "সাইক্লোন", "বন্যা", "ভূমিকম্প", "আগুন", "অগ্নিকাণ্ড", "ডেঙ্গু", "করোনা", "মহামারি",
+    "গ্যারান্টি", "ফ্রি ডেলিভারি", "ক্যাশ অন ডেলিভারি", "ডিসকাউন্ট", "ছাড়", "সেল", "অফার শেষ", "স্টক শেষ", "লিমিটেড স্টক", "এখনই কিনুন", "শেষ হচ্ছে"
+  ],
+  "visual_banned_keywords": [
+    "people", "person", "man", "men", "woman", "women", "girl", "boy", "child", "children", "kid", "kids", "baby", "model", "face", "portrait", "human", "crowd", "family", "hand", "hands", "smile", "selfie", "couple", "bride", "groom",
+    "alcohol", "beer", "wine", "liquor", "bar", "pub", "casino", "gambling", "betting", "lottery", "cigarette", "smoking", "vape", "drug", "drugs", "weapon", "gun", "knife", "blood", "violence", "fight", "war", "dead", "death",
+    "dating", "kiss", "romance", "lingerie", "underwear", "bikini", "swimsuit", "revealing",
+    "church", "temple", "mosque", "shrine", "idol", "statue", "cross", "bible", "quran", "religious", "religion",
+    "money", "cash", "banknote", "loan", "interest", "riba", "credit card"
+  ],
+  "visual_preferred_keywords": [
+    "sweater", "knit", "knitted", "wool", "cardigan", "scarf", "muffler", "shawl", "jacket", "coat", "hoodie", "socks", "mitten", "gloves", "beanie", "hat",
+    "tea", "cup", "kettle", "blanket", "window", "rain", "fog", "mist", "morning", "sunrise", "street", "market", "bicycle", "rickshaw", "tree", "leaf", "leaves", "paddy", "field", "book", "lamp", "candle", "sky", "cloud", "pond", "river", "flower", "garden", "basket", "cloth", "fabric", "thread", "sewing"
+  ]
+}

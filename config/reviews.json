@@ -1,0 +1,32 @@
+{
+  "notes": [
+    "SAMPLE reviews for layout review only. Replace with real customer messages before publishing.",
+    "Only use a review with the customer's permission; first name + district only, never a full name or photo."
+  ],
+  "reviews": [
+    {
+      "id": "sample-kids-set",
+      "name_bn": "রুমানা আক্তার",
+      "place_bn": "মিরপুর, ঢাকা",
+      "product_id": "kids-winter-set",
+      "text_bn": "বাচ্চার জন্য সেটটা নিয়েছিলাম। সকালে স্কুলে যাওয়ার সময় এখন আর ঠান্ডায় কাঁপে না। কাপড়টা নরম, ধোয়ার পরেও ভালোই আছে।",
+      "sample": true
+    },
+    {
+      "id": "sample-sweater",
+      "name_bn": "সাদিয়া ইসলাম",
+      "place_bn": "চট্টগ্রাম",
+      "product_id": "sweater",
+      "text_bn": "সোয়েটারটা হাতে পেয়ে প্রথমেই ভালো লাগল। শীতে অফিসে যাওয়ার জন্য একটা হালকা জ্যাকেটের নিচে পরে নিচ্ছি, বেশ আরাম।",
+      "sample": true
+    },
+    {
+      "id": "sample-scarf",
+      "name_bn": "তানভীর হোসেন",
+      "place_bn": "রংপুর",
+      "product_id": "woven-scarf",
+      "text_bn": "রংপুরের শীত একটু বেশি। স্কার্ফটা নিয়ে ভোরের বাসে যাওয়ার সময় ভালোই কাজে লাগছে। দাম অনুযায়ী মান ভালো।",
+      "sample": true
+    }
+  ]
+}

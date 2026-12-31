@@ -1,0 +1,56 @@
+{
+  "notes": [
+    "Bangla store copy for the shop's own products. Replace the placeholder photos in assets/products/ with real product photos (no faces, no price tags).",
+    "The product post never states a price or stock level unless show_prices is turned on in content_plan.json."
+  ],
+  "products": [
+    {
+      "id": "solid-printed-cotton-hoodie",
+      "name_bn": "কটন হুডি",
+      "line_bn": "সকাল-সন্ধ্যায় হালকা শীতে একটা আরামদায়ক স্তর।",
+      "concept": "hoodie"
+    },
+    {
+      "id": "padded-jacket",
+      "name_bn": "প্যাডেড জ্যাকেট",
+      "line_bn": "কুয়াশা ভোরে বাইরে বেরোলে গরম রাখে।",
+      "concept": "jacket"
+    },
+    {
+      "id": "varsity-jacket",
+      "name_bn": "ভার্সিটি জ্যাকেট",
+      "line_bn": "কলেজ-ক্যাম্পাসের সকালে বেশ মানায়।",
+      "concept": "jacket"
+    },
+    {
+      "id": "padded-vest-jacket",
+      "name_bn": "প্যাডেড ভেস্ট",
+      "line_bn": "শার্ট বা সোয়েটারের উপরে হালকা একটা স্তর।",
+      "concept": "jacket"
+    },
+    {
+      "id": "flannel-check-shacket",
+      "name_bn": "ফ্ল্যানেল চেক শ্যাকেট",
+      "line_bn": "শার্টের মতো হালকা, জ্যাকেটের মতো উষ্ণ।",
+      "concept": "denim"
+    },
+    {
+      "id": "denim-shirt-jacket",
+      "name_bn": "ডেনিম শার্ট জ্যাকেট",
+      "line_bn": "একটা জিনিসেই দুই রকম লুক।",
+      "concept": "denim"
+    },
+    {
+      "id": "full-sleeve-polo-shirt",
+      "name_bn": "ফুল স্লিভ পোলো শার্ট",
+      "line_bn": "অফিস আর বাইরের জন্য সহজ একটা স্তর।",
+      "concept": "colour"
+    },
+    {
+      "id": "sweater",
+      "name_bn": "সোয়েটার",
+      "line_bn": "শীতের সবচেয়ে সহজ আর উষ্ণ সঙ্গী।",
+      "concept": "knit"
+    }
+  ]
+}

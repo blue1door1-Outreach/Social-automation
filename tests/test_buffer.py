@@ -23,9 +23,15 @@ class FakeSession:
         self.response = response
         self.calls: list[dict] = []
 
-    def post(self, url, json=None, headers=None, timeout=None):
+    def post(self, url, json=None, headers=None, timeout=None, data=None, **kwargs):
         self.calls.append(
-            {"url": url, "json": json, "headers": headers, "timeout": timeout}
+            {
+                "url": url,
+                "json": json,
+                "headers": headers,
+                "timeout": timeout,
+                "data": data,
+            }
         )
         if isinstance(self.response, Exception):
             raise self.response
@@ -161,3 +167,57 @@ def test_verify_channels_detects_mismatch() -> None:
     assert problems and "facebook" in problems[0]
     missing = verify_channels(channels, {"facebook": "missing", "instagram": "ig1"})
     assert "not found" in missing[0]
+
+
+def test_video_reel_post_uses_asset_and_reel_metadata() -> None:
+    session = FakeSession(success({"createPost": {"post": {"id": "post_3", "dueAt": None}}}))
+    client = BufferClient("token-123456", session=session)  # type: ignore[arg-type]
+    client.create_update(
+        "ig1",
+        "hello",
+        video_asset_id="asset_1",
+        service="instagram",
+        post_type="reel",
+        first_comment="আপনার গল্প?",
+        thumbnail_offset=1500,
+    )
+    query = session.calls[0]["json"]["query"]
+    assert 'video: { id: "asset_1", metadata: { thumbnailOffset: 1500 } }' in query
+    assert "type: reel" in query
+    assert "firstComment" in query
+    assert "shouldShareToFeed: true" in query
+
+
+def test_image_post_defaults_to_type_post() -> None:
+    session = FakeSession(success({"createPost": {"post": {"id": "post_4", "dueAt": None}}}))
+    client = BufferClient("token-123456", session=session)  # type: ignore[arg-type]
+    client.create_update("fb1", "hello", image_url="https://example.com/a.png", service="facebook")
+    query = session.calls[0]["json"]["query"]
+    assert "type: post" in query
+    assert "image: { url:" in query
+
+
+def test_upload_asset_posts_a_single_tus_request(tmp_path) -> None:
+    media = tmp_path / "reel.mp4"
+    media.write_bytes(b"\x00" * 2048)
+    session = FakeSession(FakeResponse(status=201, payload={"id": "asset_1", "status": "ready"}))
+    client = BufferClient("token-123456", session=session)  # type: ignore[arg-type]
+    asset = client.upload_asset(media, "org_1")
+    assert asset["id"] == "asset_1"
+    call = session.calls[0]
+    assert call["url"] == "https://uploads.buffer.com/uploads"
+    assert call["headers"]["Tus-Resumable"] == "1.0.0"
+    assert call["headers"]["Upload-Length"] == "2048"
+    assert "filename" in call["headers"]["Upload-Metadata"]
+    assert "organizationId" in call["headers"]["Upload-Metadata"]
+    assert call["data"] == b"\x00" * 2048
+
+
+def test_upload_asset_reports_missing_scope(tmp_path) -> None:
+    media = tmp_path / "reel.mp4"
+    media.write_bytes(b"x" * 10)
+    session = FakeSession(FakeResponse(status=403, text="insufficient_scope"))
+    client = BufferClient("token-123456", session=session)  # type: ignore[arg-type]
+    with pytest.raises(BufferError) as info:
+        client.upload_asset(media, "org_1")
+    assert "assets:write" in str(info.value)

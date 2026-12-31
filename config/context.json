@@ -51,6 +51,7 @@
     "min_edge": 1000,
     "min_short_edge": 560,
     "max_downloads": 16,
+    "fallback_concepts": ["comfort", "weather", "nature", "colour", "wardrobe"],
     "chips": ["#FFFBF9", "#E3CAA5", "#ADB7B3", "#594E38"],
     "people_words": [
       "people", "person", "man", "men", "woman", "women", "girl", "boy",

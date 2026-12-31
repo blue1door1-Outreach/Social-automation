@@ -27,6 +27,7 @@ jobs:
     timeout-minutes: 5
     env:
       AUTOMATION_ENABLED: ${{ vars.AUTOMATION_ENABLED || 'true' }}
+      STORY_LOCAL_TIME: ${{ vars.STORY_LOCAL_TIME || '09:00' }}
       DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
       GH_TOKEN: ${{ github.token }}
     steps:
@@ -40,16 +41,18 @@ jobs:
             exit 0
           fi
 
-          day=$(TZ=Asia/Dhaka date +%F)
-          echo "checking $day"
+          day=$(date -u -d "+6 hours" +%F)
+          slot="${STORY_LOCAL_TIME:-09:00}"
+          due_utc=$(date -u -d "$day $slot UTC - 6 hours" +%Y-%m-%dT%H:%M)
+          echo "checking the $day $slot slot (due ${due_utc}Z)"
 
           if [ ! -f state/ledger.jsonl ]; then
             echo "::error title=No ledger::state/ledger.jsonl is missing."
             exit 1
           fi
 
-          if grep -q "\"date\": \"$day\"" state/ledger.jsonl; then
-            echo "OK: $day has a ledger entry."
+          if grep -q "\"date\": \"$day\"" state/ledger.jsonl || grep -q "due ${due_utc}" state/ledger.jsonl; then
+            echo "OK: the $day $slot slot has a post."
             exit 0
           fi
 

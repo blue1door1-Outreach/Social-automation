@@ -52,14 +52,26 @@ jobs:
             echo "Automation is paused (AUTOMATION_ENABLED=$AUTOMATION_ENABLED)."
             exit 0
           fi
+          slot="${STORY_LOCAL_TIME:-09:00}"
           day="${{ github.event.inputs.date }}"
           if [ -z "$day" ]; then
-            day=$(TZ=Asia/Dhaka date +%F)
+            # Dhaka is UTC+6 all year. Target the next slot that has not started
+            # yet: GitHub's scheduler can fire hours late, so "today" is not the
+            # right label.
+            now_hm=$(date -u -d "+6 hours" +%H%M)
+            slot_hm=${slot/:/}
+            if [ "$((10#$now_hm))" -lt "$((10#$slot_hm))" ]; then
+              day=$(date -u -d "+6 hours" +%F)
+            else
+              day=$(date -u -d "+6 hours + 1 day" +%F)
+            fi
           fi
+          due_utc=$(date -u -d "$day $slot UTC - 6 hours" +%Y-%m-%dT%H:%M)
           echo "day=$day" >> "$GITHUB_OUTPUT"
-          if [ -f state/ledger.jsonl ] && grep -q "\"date\": \"$day\"" state/ledger.jsonl; then
+          echo "target slot: $day $slot Dhaka (due ${due_utc}Z)"
+          if [ -f state/ledger.jsonl ] && { grep -q "\"date\": \"$day\"" state/ledger.jsonl || grep -q "due ${due_utc}" state/ledger.jsonl; }; then
             echo "run=false" >> "$GITHUB_OUTPUT"
-            echo "$day already has a post; nothing to do."
+            echo "The $day $slot slot already has a post; nothing to do."
             exit 0
           fi
           echo "run=true" >> "$GITHUB_OUTPUT"
@@ -88,11 +100,7 @@ jobs:
       - name: Write the story
         if: steps.gate.outputs.run == 'true'
         run: |
-          args="--mode preview --story --out out"
-          if [ -n "${{ github.event.inputs.date }}" ]; then
-            args="$args --date ${{ github.event.inputs.date }}"
-          fi
-          python -m src.main $args
+          python -m src.main --mode preview --story --out out --date "${{ steps.gate.outputs.day }}"
 
       - name: Upload preview
         if: always() && steps.gate.outputs.run == 'true'

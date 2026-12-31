@@ -1,9 +1,16 @@
-"""Build review samples using real khujenao.com products.
+"""Build standard review samples using real khujenao.com products.
 
 Nothing is published. Outputs land in out/review/<slug>/:
   caption-facebook.txt, caption-instagram.txt, first-comment.txt, beats.txt,
-  reel.mp4 (story / utility / product reel) or card-01.png... (carousels),
-  media/ (the photos used), meta.json
+  reel.mp4 (motion reel) or card-01.png... (4:5 social carousel),
+  media/ (photos and composed scenes), meta.json
+
+The samples follow what works organically on Facebook and Instagram:
+* Reels are full-screen motion scenes with short animated captions, a hook on
+  frame one and a Bangla voiceover. No music is ever added.
+* Carousels are 4:5: a clear hook cover, one idea per slide, real product
+  photos on a blurred full-bleed backdrop, and a final action card.
+* No review/proof samples are built.
 
 A README.md in out/review/ lists every sample and its caption.
 Run:  python scripts/build_review.py
@@ -13,7 +20,9 @@ from __future__ import annotations
 
 import json
 import logging
+import shutil
 import sys
+import time
 from datetime import date
 from pathlib import Path
 
@@ -24,12 +33,14 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from src import carousel, catalog, pillars, photo_fetch, product_media, reels, tts  # noqa: E402
+from src import catalog, halal, pillars, photo_fetch, product_media, reels, social_cards, tts  # noqa: E402
 from src.config import load_brand  # noqa: E402
 
 logging.basicConfig(level=logging.INFO, format="%(levelname)s %(message)s")
 LOG = logging.getLogger("review")
 OUT = ROOT / "out" / "review"
+CACHE_STOCK = ROOT / "out" / "cache" / "stock"
+CACHE_PRODUCTS = ROOT / "out" / "cache" / "products"
 BRAND = None
 
 
@@ -37,37 +48,89 @@ def load_json(name: str):
     return json.loads((ROOT / "config" / name).read_text(encoding="utf-8"))
 
 
-def fallback_background(path: Path) -> Path:
+def fallback_background(path: Path, variant: int = 0) -> Path:
     width, height = 1080, 1920
+    palettes = (
+        ((89, 78, 56), (227, 202, 165)),
+        ((74, 60, 44), (198, 174, 136)),
+        ((102, 84, 60), (238, 218, 188)),
+        ((60, 52, 42), (184, 166, 140)),
+    )
+    top, bottom = palettes[variant % len(palettes)]
     image = Image.new("RGB", (width, height))
-    top = (89, 78, 56)
-    bottom = (227, 202, 165)
-    pixels = image.load()
+    draw = Image.new("RGB", (width, height))
+    pixels = draw.load()
     for y in range(height):
         t = y / (height - 1)
         colour = tuple(round(top[i] + (bottom[i] - top[i]) * t) for i in range(3))
         for x in range(width):
             pixels[x, y] = colour
+    image.paste(draw)
     path.parent.mkdir(parents=True, exist_ok=True)
     image.save(path, format="JPEG", quality=88)
     return path
 
 
-def fetch_background(
-    concept: str, dest: Path, session: requests.Session, day: date, *, allow_fallback: bool = True
-) -> Path:
+def fetch_backgrounds(
+    concept: str, count: int, dest_dir: Path, session: requests.Session, day: date
+) -> tuple[list[Path], list[dict]]:
+    """Copy (or fetch once and cache) several people-free stock reel photos."""
     context = load_json("context.json")
     photos = dict(context["photos"])
-    if not allow_fallback:
-        photos.pop("fallback_concepts", None)
-    dest.mkdir(parents=True, exist_ok=True)
-    photo = photo_fetch.fetch(
-        concept, photos["queries"], dest, day, cfg=photos, session=session, timeout=20
-    )
-    if photo is not None:
-        return photo.path
-    LOG.warning("no stock photo for %s; using a brand gradient", concept)
-    return fallback_background(dest / "fallback.jpg")
+    cache = CACHE_STOCK / concept
+    cache.mkdir(parents=True, exist_ok=True)
+    credits_file = cache / "credits.json"
+    credits_map: dict[str, dict] = {}
+    if credits_file.exists():
+        credits_map = json.loads(credits_file.read_text(encoding="utf-8"))
+    dest_dir.mkdir(parents=True, exist_ok=True)
+    paths: list[Path] = []
+    credits: list[dict] = []
+    used: list[str] = []
+    for slot in range(count):
+        key = f"bg-{slot + 1:02d}"
+        cached = cache / key / "photo.jpg"
+        slot_day = date.fromordinal(day.toordinal() + slot)
+        if not cached.exists():
+            photo = photo_fetch.fetch(
+                concept,
+                photos["queries"],
+                cache / key,
+                slot_day,
+                used=used,
+                cfg=photos,
+                session=session,
+                timeout=25,
+            )
+            if photo is not None:
+                used.append(photo.photo_id)
+                credits_map[key] = {
+                    "file": f"out/cache/stock/{concept}/{key}/photo.jpg",
+                    "credit": photo.credit,
+                    "license": photo.license,
+                    "source": photo.source,
+                    "photo_id": photo.photo_id,
+                }
+                credits_file.write_text(
+                    json.dumps(credits_map, ensure_ascii=False, indent=2) + "\n",
+                    encoding="utf-8",
+                )
+                time.sleep(0.8)
+        if not cached.exists():
+            LOG.warning("no stock photo for %s slot %d", concept, slot + 1)
+            continue
+        local = dest_dir / f"{key}.jpg"
+        shutil.copyfile(cached, local)
+        paths.append(local)
+        info = credits_map.get(key)
+        if info:
+            item = dict(info)
+            item["file"] = str(local.relative_to(ROOT))
+            credits.append(item)
+    if not paths:
+        fallback = fallback_background(dest_dir / "fallback-01.jpg")
+        return [fallback], []
+    return paths, credits
 
 
 def write_item(item: pillars.ContentItem, plan, out_dir: Path) -> None:
@@ -80,163 +143,206 @@ def write_item(item: pillars.ContentItem, plan, out_dir: Path) -> None:
     (out_dir / "beats.txt").write_text("\n".join(item.beats) + "\n", encoding="utf-8")
 
 
-def build_stock_reel(item: pillars.ContentItem, plan, out_dir: Path, session, day: date) -> dict:
-    background = fetch_background(item.concept, out_dir / "media", session, day)
-    voice = tts.synthesize(item.audio_text, out_dir / "voice.mp3")
-    footer = "আপনার গল্পটা কমেন্টে লিখুন" if item.pillar == "story" else "কমেন্টে জানান"
-    meta = reels.build_reel(
+def extra_halal_problems(texts) -> list[str]:
+    cfg = halal.load()
+    blob = "\n".join(str(text) for text in texts if str(text).strip())
+    return halal.text_problems(blob, cfg)
+
+
+def build_scene_reel(
+    item: pillars.ContentItem, backgrounds: list[Path], out_dir: Path
+) -> tuple[dict, list[str]]:
+    """Build a motion reel from one background per beat plus voiceover."""
+    beats = list(item.beats)
+    scenes: list[dict] = []
+    captions: list[str] = []
+    for index, beat in enumerate(beats):
+        audio = tts.synthesize(beat, out_dir / "audio" / f"voice-{index + 1:02d}.mp3")
+        captions.append(beat)
+        scenes.append(
+            {
+                "background": backgrounds[index % len(backgrounds)],
+                "caption": beat,
+                "audio": audio,
+                "kicker": item.kicker_bn if index == 0 else "",
+                "style": "hook" if index == 0 else "caption",
+                "motion": "auto",
+                "zoom": 0.10,
+                "seconds": 2.8,
+                "max_height": 460,
+            }
+        )
+    meta = reels.build_social_reel(
         out_dir / "reel.mp4",
         brand=BRAND,
-        beats=list(item.beats),
-        background=background,
-        audio=voice,
-        kicker=item.kicker_bn,
-        footer_left=BRAND.name,
-        footer_right=footer,
+        scenes=scenes,
+        work_dir=out_dir / "work",
     )
-    return {
+    media = {
         "reel": str(meta.path.relative_to(ROOT)),
         "width": meta.width,
         "height": meta.height,
         "duration": meta.duration,
         "bytes": meta.bytes,
-        "audio": "voiceover only (no music)",
-        "background": str(background.relative_to(ROOT)),
+        "audio": "Bangla voiceover only (no music)",
+        "scenes": len(scenes),
+        "backgrounds": [str(path.relative_to(ROOT)) for path in backgrounds],
     }
+    return media, captions
+
+
+def build_stock_reel(
+    item: pillars.ContentItem, out_dir: Path, session: requests.Session, day: date
+) -> tuple[dict, list[str]]:
+    beats = list(item.beats)
+    backgrounds, credits = fetch_backgrounds(
+        item.concept, min(len(beats), 3), out_dir / "media", session, day
+    )
+    media, captions = build_scene_reel(item, backgrounds, out_dir)
+    media["stock_credits"] = credits
+    return media, captions
 
 
 def _product_images(product, out_dir: Path, session) -> list[Path]:
+    """Fetch store photos once into a cache and copy them into the sample."""
+    cache = CACHE_PRODUCTS
+    cache.mkdir(parents=True, exist_ok=True)
+    (out_dir / "media").mkdir(parents=True, exist_ok=True)
     images: list[Path] = []
     for slug, _label, url in catalog.colour_images(product):
-        images.append(
-            catalog.fetch_image(
-                url, out_dir / "media" / f"{product['id']}-{slug}.jpg", session=session
-            )
-        )
+        name = f"{product['id']}-{slug}.jpg"
+        cached = cache / name
+        cached = catalog.fetch_image(url, cached, session=session)
+        local = out_dir / "media" / name
+        if not local.exists():
+            shutil.copyfile(cached, local)
+        images.append(local)
     return images
 
 
-def build_product_carousel(product, item: pillars.ContentItem, plan, out_dir: Path, session) -> dict:
+def build_layered_reel(
+    item: pillars.ContentItem,
+    product_ids: list[str],
+    out_dir: Path,
+    session,
+) -> tuple[dict, list[str]]:
+    """Utility reel illustrated with real store flat-lays of each layer."""
+    photo_for: dict[str, Path] = {}
+    scene_for: dict[str, Path] = {}
+    for product_id in dict.fromkeys(product_ids):
+        product = catalog.product(product_id)
+        images = _product_images(product, out_dir, session)
+        photo_for[product_id] = images[0]
+        scene_for[product_id] = product_media.compose_product_scene(
+            out_dir / "media" / f"scene-{product_id}.jpg", images[0], brand=BRAND
+        )
+    backgrounds = [scene_for[pid] for pid in product_ids]
+    media, captions = build_scene_reel(item, backgrounds, out_dir)
+    media["product_photos"] = [str(photo_for[pid].relative_to(ROOT)) for pid in dict.fromkeys(product_ids)]
+    return media, captions
+
+
+def build_product_carousel(
+    product, plan, out_dir: Path, session
+) -> tuple[dict, list[str]]:
     images = _product_images(product, out_dir, session)
-    specs = pillars.product_carousel_cards(product, item, plan)
-    cards = [(headline, subline) for headline, subline, _ in specs]
-    photos = [
-        images[index] if (index is not None and index < len(images)) else None
-        for _, _, index in specs
-    ]
-    paths = carousel.build_carousel(
+    colours = catalog.colour_images(product)
+    labels = [label for _, label, _ in colours if label]
+    _kicker, label_bn = pillars.pillar_labels(plan, "product")
+    paths = social_cards.build_product_carousel(
         out_dir,
         brand=BRAND,
-        cards=cards,
-        photos=photos,
-        photo_fit="contain",
-        kicker=item.kicker_bn,
-        label=item.label_bn,
-        cta="ইনবক্স করুন",
-        follow="khujenao.com",
+        product=product,
+        images=images,
+        labels=labels,
+        plan=plan,
+        kicker=label_bn or "উইন্টার কালেকশন",
     )
-    return {
-        "carousel": [str(path.relative_to(ROOT)) for path in paths],
-        "cards": len(paths),
-        "photos": [str(path.relative_to(ROOT)) for path in images],
-    }
+    texts = [str(product.get("name_bn") or ""), str(product.get("line_bn") or ""), *labels]
+    return (
+        {
+            "carousel": [str(path.relative_to(ROOT)) for path in paths],
+            "cards": len(paths),
+            "photos": [str(path.relative_to(ROOT)) for path in images],
+        },
+        texts,
+    )
 
 
-def build_product_reel(product, item: pillars.ContentItem, plan, out_dir: Path, session) -> dict:
+def build_tip_carousel(spec, out_dir: Path) -> tuple[dict, list[str]]:
+    paths = social_cards.build_tip_carousel(out_dir, brand=BRAND, spec=spec)
+    texts = [str(spec.get("hook") or ""), str(spec.get("intro") or "")]
+    for tip in spec.get("tips") or ():
+        texts += [str(tip.get("title") or ""), str(tip.get("body") or "")]
+    texts += [str(line) for line in spec.get("cta_lines") or ()]
+    return (
+        {
+            "carousel": [str(path.relative_to(ROOT)) for path in paths],
+            "cards": len(paths),
+        },
+        texts,
+    )
+
+
+def build_product_reel(product, plan, out_dir: Path, session) -> tuple[dict, list[str]]:
     images = _product_images(product, out_dir, session)
-    singles: dict[int, Path] = {}
-    pairs: dict[tuple[int, int], Path] = {}
-
-    def single(index: int) -> Path:
-        if index not in singles:
-            singles[index] = product_media.compose_product_canvas(
-                out_dir / "media" / f"canvas-{index + 1}.jpg", [images[index]], brand=BRAND
-            )
-        return singles[index]
-
-    def pair(first: int, second: int) -> Path:
-        key = (first, second)
-        if key not in pairs:
-            pairs[key] = product_media.compose_product_canvas(
-                out_dir / "media" / f"canvas-pair-{first + 1}-{second + 1}.jpg",
-                [images[first], images[second]],
-                brand=BRAND,
-            )
-        return pairs[key]
-
-    last = len(images) - 1
-
-    def background_for(beat_index: int) -> Path:
-        # name -> first colour; story line -> first two colours; colour list ->
-        # the remaining colours; call to action -> last colour; question -> last pair.
-        if beat_index == 0:
-            return single(0)
-        if beat_index == 1:
-            return pair(0, 1) if len(images) >= 2 else single(0)
-        if beat_index == 2:
-            if len(images) >= 4:
-                return pair(2, 3)
-            if len(images) == 3:
-                return single(2)
-            return pair(0, 1) if len(images) == 2 else single(0)
-        if beat_index == 3:
-            return single(last)
-        if len(images) >= 2:
-            return pair(last - 1, last)
-        return single(0)
-
-    beats = list(item.beats)
-    canvases = [background_for(index) for index in range(len(beats))]
-    voice = tts.synthesize(item.audio_text, out_dir / "voice.mp3")
-    meta = reels.build_reel(
+    canvases: dict[int, Path] = {}
+    for index, image in enumerate(images):
+        canvases[index] = product_media.compose_product_scene(
+            out_dir / "media" / f"scene-colour-{index + 1:02d}.jpg", image, brand=BRAND
+        )
+    specs = pillars.product_reel_scenes(product, plan)
+    scenes: list[dict] = []
+    texts: list[str] = []
+    for index, spec in enumerate(specs):
+        audio = tts.synthesize(spec["audio"], out_dir / "audio" / f"voice-{index + 1:02d}.mp3")
+        colour = int(spec.get("colour") or 0)
+        texts += [str(spec["caption"]), str(spec["audio"])]
+        scenes.append(
+            {
+                "background": canvases.get(colour, canvases[0]),
+                "caption": spec["caption"],
+                "audio": audio,
+                "kicker": spec["kicker"],
+                "badge": spec["badge"],
+                "style": spec["style"],
+                "motion": spec["motion"],
+                "zoom": 0.045,
+                "seconds": 2.6,
+                "max_height": 380,
+            }
+        )
+    meta = reels.build_social_reel(
         out_dir / "reel.mp4",
         brand=BRAND,
-        beats=beats,
-        backgrounds=canvases,
-        audio=voice,
-        kicker=item.kicker_bn,
-        footer_left=BRAND.name,
-        footer_right="ইনবক্স করুন",
-        light_scrim=True,
+        scenes=scenes,
+        work_dir=out_dir / "work",
     )
-    return {
+    media = {
         "reel": str(meta.path.relative_to(ROOT)),
         "width": meta.width,
         "height": meta.height,
         "duration": meta.duration,
         "bytes": meta.bytes,
-        "audio": "voiceover only (no music)",
+        "audio": "Bangla voiceover only (no music)",
+        "scenes": len(scenes),
         "photos": [str(path.relative_to(ROOT)) for path in images],
-        "canvases": [str(path.relative_to(ROOT)) for path in dict.fromkeys(canvases)],
+        "canvases": [str(path.relative_to(ROOT)) for path in canvases.values()],
     }
-
-
-def build_proof_cards(item: pillars.ContentItem, plan, out_dir: Path) -> dict:
-    quote = item.beats[0] if item.beats else item.title_bn
-    attribution = item.beats[1] if len(item.beats) > 1 else ""
-    cards = [
-        (quote, attribution),
-        ("কাস্টমারদের কথা", "আপনার অভিজ্ঞতাও কমেন্টে লিখুন।"),
-        (pillars.order_cta(plan), "khujenao.com"),
-    ]
-    paths = carousel.build_carousel(
-        out_dir,
-        brand=BRAND,
-        cards=cards,
-        kicker=item.kicker_bn,
-        label=item.label_bn,
-        cta="ইনবক্স করুন",
-        follow="কাস্টমার রিভিউ — নমুনা",
-    )
-    return {"carousel": [str(path.relative_to(ROOT)) for path in paths], "cards": len(paths)}
+    return media, texts
 
 
 def write_readme(rows: list[dict]) -> None:
     lines = [
-        "# Khuje Nao — review samples",
+        "# Khuje Nao — standard content samples",
         "",
-        "Nothing here is published. Each folder holds the captions, the first comment,",
-        "the beats and the rendered media (reel.mp4 or card-01.png...).",
+        "Nothing here is published. These are the rebuilt standard-format samples:",
+        "motion reels (full-screen moving scenes, short animated Bangla captions,",
+        "Bangla voiceover, no music) and 4:5 social carousels (hook cover, one",
+        "idea per slide, action card). No review/proof samples are included.",
+        "",
+        "In Windows Explorer `reel.mp4` may appear as `reel` because file",
+        "extensions are hidden.",
         "",
     ]
     for row in rows:
@@ -274,78 +380,30 @@ def main() -> int:
     BRAND = load_brand(ROOT / "config" / "brand.json")
     plan = load_json("content_plan.json")
     content = load_json("content.json")
-    reviews = load_json("reviews.json")["reviews"]
+    carousels = {c["id"]: c for c in load_json("utility_carousels.json")["carousels"]}
     catalog_data = catalog.load()
     by_id = {product["id"]: product for product in catalog_data["products"]}
     day = date(2026, 12, 31)
     session = requests.Session()
     session.headers.setdefault("User-Agent", "KhujeNaoAutomation/1.0")
 
-    jobs: list[tuple[pillars.ContentItem, str, str]] = []
-
-    story = next(
-        i for i in load_json("story_fallbacks.json")["ideas"] if i["id"] == "fallback-tea-stall-chair"
-    )
-    jobs.append(
-        (
-            pillars.story_item(
-                day=day.isoformat(),
-                title=story["title_bn"],
-                hook=story["hook_bn"],
-                story=story["story_bn"],
-                question=story["question_bn"],
-                plan=plan,
-                topic_tags=story.get("hashtags") or (),
-                concept=story.get("concept") or "comfort",
-            ),
-            "reel",
-            "stock",
-        )
-    )
-
-    note = next(i for i in content["ideas"] if i["id"] == "three-layer-rule")
-    jobs.append((pillars.utility_item(note=note, plan=plan), "reel", "stock"))
-
-    for product_id in ("stylish-cotton-varsity-jacket", "stylish-trendy-kids-hoodie-set-2"):
-        product = by_id[product_id]
-        jobs.append(
-            (
-                pillars.catalog_product_item(product=product, plan=plan),
-                "carousel",
-                "catalog",
-            )
-        )
-
-    reel_product = by_id["trendy-stylish-ladies-hoodie"]
-    jobs.append(
-        (
-            pillars.catalog_product_item(product=reel_product, plan=plan),
-            "reel",
-            "catalog",
-        )
-    )
-
-    jobs.append((pillars.proof_item(review=reviews[0], plan=plan), "carousel", "proof"))
+    if OUT.exists():
+        shutil.rmtree(OUT)
+    OUT.mkdir(parents=True, exist_ok=True)
 
     rows: list[dict] = []
-    for item, kind, source in jobs:
+
+    def record(item: pillars.ContentItem, kind: str, source: str, media: dict, extra_texts=()) -> None:
         out_dir = OUT / item.slug
         write_item(item, plan, out_dir)
-        problems = pillars.problems_for(item)
-        if kind == "reel" and source == "stock":
-            media = build_stock_reel(item, plan, out_dir, session, day)
-        elif kind == "reel" and source == "catalog":
-            media = build_product_reel(by_id[item.meta["product_id"]], item, plan, out_dir, session)
-        elif kind == "carousel" and source == "catalog":
-            media = build_product_carousel(
-                by_id[item.meta["product_id"]], item, plan, out_dir, session
-            )
-        else:
-            media = build_proof_cards(item, plan, out_dir)
+        problems = list(
+            dict.fromkeys([*pillars.problems_for(item), *extra_halal_problems(extra_texts)])
+        )
         meta = {
             "pillar": item.pillar,
             "kind": kind,
             "source": source,
+            "format": "standard-motion-reel" if kind == "reel" else "standard-4x5-carousel",
             "title": item.title_bn,
             "hashtags": {
                 platform: list(pillars.plan_hashtags(plan, item.pillar, platform))
@@ -358,9 +416,72 @@ def main() -> int:
             json.dumps(meta, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
         rows.append(
-            {"slug": item.slug, "kind": kind, "item": item, "problems": problems, "out_dir": out_dir}
+            {
+                "slug": item.slug,
+                "kind": kind,
+                "item": item,
+                "problems": problems,
+                "out_dir": out_dir,
+            }
         )
-        LOG.info("%s -> %s", item.slug, media)
+        LOG.info("%s -> %s", item.slug, kind)
+
+    # 1. Story reel (motion B-roll + animated captions + voiceover)
+    story = next(
+        i for i in load_json("story_fallbacks.json")["ideas"] if i["id"] == "fallback-tea-stall-chair"
+    )
+    story_item = pillars.story_item(
+        day=day.isoformat(),
+        title=story["title_bn"],
+        hook=story["hook_bn"],
+        story=story["story_bn"],
+        question=story["question_bn"],
+        plan=plan,
+        topic_tags=story.get("hashtags") or (),
+        concept=story.get("concept") or "comfort",
+    )
+    media, _texts = build_stock_reel(story_item, OUT / story_item.slug, session, day)
+    record(story_item, "reel", "stock", media)
+
+    # 2. Utility reel, illustrated with real store flat-lays of the three layers
+    note = next(i for i in content["ideas"] if i["id"] == "three-layer-rule")
+    utility_reel_item = pillars.utility_item(note=note, plan=plan)
+    layer_ids = [
+        "stylish-crew-neck-sweatshirt",
+        "stylish-high-neck-sweatshirt",
+        "stylish-cotton-varsity-jacket",
+        "stylish-crew-neck-sweatshirt",
+        "stylish-high-neck-sweatshirt",
+        "stylish-cotton-varsity-jacket",
+    ]
+    media, _texts = build_layered_reel(
+        utility_reel_item, layer_ids[: len(utility_reel_item.beats)], OUT / utility_reel_item.slug, session
+    )
+    record(utility_reel_item, "reel", "catalog", media)
+
+    # 3. Utility tip carousel
+    tip_spec = carousels["five-winter-basics"]
+    tip_item = pillars.utility_carousel_item(carousel=tip_spec, plan=plan)
+    media, texts = build_tip_carousel(tip_spec, OUT / tip_item.slug)
+    record(tip_item, "carousel", "tips", media, texts)
+
+    # 4-7. Product carousels: one cover + one slide per colour + action card
+    for product_id in (
+        "stylish-cotton-varsity-jacket",
+        "stylish-crew-neck-sweatshirt",
+        "stylish-high-neck-sweatshirt",
+        "stylish-trendy-kids-hoodie-set-2",
+    ):
+        product = by_id[product_id]
+        item = pillars.catalog_product_item(product=product, plan=plan)
+        media, texts = build_product_carousel(product, plan, OUT / item.slug, session)
+        record(item, "carousel", "catalog", media, texts)
+
+    # 8. Product reel: benefit hook, one scene per colour, price, inbox CTA
+    reel_product = by_id["trendy-stylish-ladies-hoodie"]
+    reel_item = pillars.catalog_product_item(product=reel_product, plan=plan)
+    media, texts = build_product_reel(reel_product, plan, OUT / reel_item.slug, session)
+    record(reel_item, "reel", "catalog", media, texts)
 
     write_readme(rows)
 

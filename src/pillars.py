@@ -1,4 +1,4 @@
-"""Content pillars: story, utility, product, proof.
+"""Content pillars: story, utility, product.
 
 Each builder returns a :class:`ContentItem` with everything a platform needs:
 the caption (without hashtags), the platform hashtags, a first comment, and the
@@ -111,15 +111,20 @@ def pillar_labels(plan: Mapping[str, Any], pillar: str) -> tuple[str, str]:
 
 
 def story_beats(title: str, story: str, question: str) -> tuple[str, ...]:
+    """Complete sentences for reel scenes, never cut off with an ellipsis."""
     paragraphs = [part.strip() for part in re.split(r"\n\s*\n", story.strip()) if part.strip()]
-    beats = [_clip(title, 64)]
+    beats = [" ".join(title.split())]
     if paragraphs:
-        beats.append(_clip(_first_sentence(paragraphs[0]), 68))
+        first = _first_sentence(paragraphs[0])
+        if first:
+            beats.append(first)
         if len(paragraphs) > 2:
-            beats.append(_clip(_first_sentence(paragraphs[len(paragraphs) // 2]), 68))
-    if question:
-        beats.append(_clip(question, 68))
-    return tuple(dict.fromkeys(beats))
+            middle = _first_sentence(paragraphs[len(paragraphs) // 2])
+            if middle:
+                beats.append(middle)
+    if question.strip():
+        beats.append(" ".join(question.split()))
+    return tuple(dict.fromkeys(beat for beat in beats if beat))
 
 
 def story_item(
@@ -178,14 +183,15 @@ def utility_item(*, note: Mapping[str, Any], plan: Mapping[str, Any]) -> Content
     caption = "\n\n".join(
         part for part in (hook, body, tip, question, store_line(plan)) if part and part.strip()
     )
+    body_sentences = _sentences(body)
     beats = tuple(
         dict.fromkeys(
             beat
             for beat in (
-                _clip(hook, 62),
-                _clip(body, 70),
-                _clip(tip, 62),
-                _clip(question, 62),
+                " ".join(hook.split()) if hook else "",
+                *(sentence for sentence in body_sentences[:2]),
+                " ".join(tip.split()) if tip else "",
+                " ".join(question.split()) if question else "",
             )
             if beat
         )
@@ -203,6 +209,49 @@ def utility_item(*, note: Mapping[str, Any], plan: Mapping[str, Any]) -> Content
         label_bn=label,
         concept=str(note.get("concept") or "comfort"),
         meta={"note_id": note_id},
+    )
+
+
+def utility_carousel_item(*, carousel: Mapping[str, Any], plan: Mapping[str, Any]) -> ContentItem:
+    """Build the caption/comment item for a standard tip carousel."""
+    kicker, label = pillar_labels(plan, "utility")
+    carousel_id = str(carousel.get("id") or "tips")
+    hook = " ".join(str(carousel.get("hook") or carousel.get("kicker") or "শীতের টিপস").split())
+    intro = str(carousel.get("intro") or "").strip()
+    tips = list(carousel.get("tips") or ())
+    titles = [str(tip.get("title") or "").strip() for tip in tips if str(tip.get("title") or "").strip()]
+    question = str(
+        carousel.get("question") or "শীতে আপনার জন্য কোন জিনিসটা সবচেয়ে বেশি কাজে লাগে?"
+    ).strip()
+    numbered = "\n".join(
+        f"{bangla_number(index)}. {title}" for index, title in enumerate(titles, start=1)
+    )
+    caption = "\n\n".join(
+        part
+        for part in (
+            hook,
+            intro,
+            numbered,
+            "সেভ করে রাখুন, পরে কাজে লাগবে।",
+            question,
+            store_line(plan),
+        )
+        if part and part.strip()
+    )
+    beats = tuple(dict.fromkeys(beat for beat in (hook, *titles) if beat))
+    return ContentItem(
+        pillar="utility",
+        slug=f"utility-{carousel_id}",
+        title_bn=_clip(hook, 60),
+        caption=caption.strip(),
+        hashtags=plan_hashtags(plan, "utility", "facebook"),
+        first_comment=question,
+        beats=beats,
+        audio_text=" ".join(beats),
+        kicker_bn=kicker,
+        label_bn=label,
+        concept=str(carousel.get("concept") or "wardrobe"),
+        meta={"carousel_id": carousel_id},
     )
 
 
@@ -342,95 +391,77 @@ def catalog_product_item(
     )
 
 
-def product_carousel_cards(
+def product_reel_scenes(
     product: Mapping[str, Any],
-    item: ContentItem,
     plan: Mapping[str, Any],
-) -> list[tuple[str, str, int | None]]:
-    """Return (headline, subline, colour_index) for a product carousel.
+) -> list[dict[str, Any]]:
+    """Return short, punchy reel scenes for one real catalogue product.
 
-    ``colour_index`` is the position in the product's people-free colour list,
-    or ``None`` for a text-only card (the call to action).
+    The sequence follows what product reels usually do: a benefit hook, one
+    scene per available colour, the price (when prices are enabled), and a
+    clear inbox call to action. ``colour`` is the index into the product's
+    people-free colour list, so the renderer knows which photo goes with each
+    scene.
     """
-    labels = [colour_label for _, colour_label, _ in catalog.colour_images(product) if colour_label]
-    show_price = bool((plan.get("store") or {}).get("show_prices", False))
+    kicker, _ = pillar_labels(plan, "product")
+    name = str(product.get("name_bn") or product.get("name_en") or "").strip()
+    line = str(product.get("line_bn") or "").strip()
+    colours = catalog.colour_images(product)
+    labels = [label for _, label, _ in colours if label]
+    store = plan.get("store") or {}
+    show_price = bool(store.get("show_prices", False))
     price = product.get("price_bdt")
-    delivery = delivery_line(plan)
-    material = str(product.get("material_bn") or "").strip()
-    detail_bits: list[str] = []
-    if show_price and price is not None:
-        detail_bits.append(f"দাম ৳{bangla_number(price)}")
-    if delivery:
-        detail_bits.append(delivery)
-    detail_sub = ("। ".join(detail_bits) + "।") if detail_bits else ""
-    if len(labels) > 2:
-        detail_photo: int | None = 2
-    elif len(labels) == 2:
-        detail_photo = 1
-    else:
-        detail_photo = 0
-
-    cards: list[tuple[str, str, int | None]] = [
-        (item.title_bn, str(product.get("line_bn") or "").strip(), 0)
-    ]
-    if len(labels) > 1:
-        cards.append(("রঙ বেছে নিন", " · ".join(labels), 1))
-    cards.append((material or "শীতের আরাম", detail_sub, detail_photo))
-    cards.append((order_cta(plan), "প্রোডাক্ট লিংক প্রথম কমেন্টে দেওয়া আছে।", None))
-    return cards
-
-
-# --------------------------------------------------------------------------- #
-# Proof (customer review)
-# --------------------------------------------------------------------------- #
-
-
-def proof_item(*, review: Mapping[str, Any], plan: Mapping[str, Any]) -> ContentItem:
-    kicker, label = pillar_labels(plan, "proof")
-    text = str(review.get("text_bn") or "").strip()
-    name = str(review.get("name_bn") or "").strip()
-    place = str(review.get("place_bn") or "").strip()
     cta = order_cta(plan)
-    question = "আপনার অভিজ্ঞতাও কমেন্টে লিখুন।"
-    attribution = "— " + ", ".join(part for part in (name, place) if part) if (name or place) else ""
-    caption = "\n\n".join(
-        part
-        for part in (
-            "কাস্টমারদের কথা",
-            f"“{text}”" if text else "",
-            attribution,
-            cta,
-            question,
-            store_line(plan),
+    motions = ("in", "out", "left", "right")
+    last_colour = max(len(labels) - 1, 0)
+
+    scenes: list[dict[str, Any]] = [
+        {
+            "caption": f"শীতের আরামদায়ক\n**{name}**" if name else "শীতের আরামদায়ক",
+            "kicker": kicker,
+            "badge": "",
+            "style": "hook",
+            "audio": f"শীতের আরামদায়ক {name}।",
+            "motion": "in",
+            "colour": 0,
+        }
+    ]
+    for index, label in enumerate(labels):
+        scenes.append(
+            {
+                "caption": f"রঙ: **{label}**",
+                "kicker": name,
+                "badge": f"{bangla_number(index + 1)}/{bangla_number(len(labels))}",
+                "style": "caption",
+                "audio": f"{label} রঙে পাওয়া যাচ্ছে।",
+                "motion": motions[(index + 1) % len(motions)],
+                "colour": index,
+            }
         )
-        if part and part.strip()
-    )
-    beats = tuple(
-        dict.fromkeys(
-            beat
-            for beat in (
-                _clip(_first_sentence(text), 70),
-                _clip(attribution, 52),
-                _clip(cta, 48),
-                _clip(question, 56),
-            )
-            if beat
+    if show_price and price is not None:
+        scenes.append(
+            {
+                "caption": f"দাম মাত্র\n**৳{bangla_number(price)}**",
+                "kicker": name,
+                "badge": "",
+                "style": "caption",
+                "audio": f"দাম মাত্র {bangla_number(price)} টাকা।",
+                "motion": "out",
+                "colour": last_colour,
+            }
         )
+    scenes.append(
+        {
+            "caption": "অর্ডার করতে\n**ইনবক্স করুন**",
+            "kicker": name,
+            "badge": "",
+            "style": "cta",
+            "audio": cta if cta.endswith(("।", "!", "?")) else f"{cta}।",
+            "motion": "in",
+            "colour": last_colour,
+        }
     )
-    return ContentItem(
-        pillar="proof",
-        slug=f"proof-{review.get('id') or 'review'}",
-        title_bn="কাস্টমারদের কথা",
-        caption=caption.strip(),
-        hashtags=plan_hashtags(plan, "proof", "facebook"),
-        first_comment=question,
-        beats=beats,
-        audio_text=" ".join(beats),
-        kicker_bn=kicker,
-        label_bn=label,
-        concept="comfort",
-        meta={"review_id": review.get("id"), "sample": bool(review.get("sample"))},
-    )
+    return scenes
 
 
 def problems_for(item: ContentItem, cfg: halal.HalalConfig | None = None) -> list[str]:

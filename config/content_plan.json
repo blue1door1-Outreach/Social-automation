@@ -15,8 +15,7 @@
   "pillars": {
     "story": { "label_bn": "শীতের গল্প", "kicker_bn": "শীতের গল্প" },
     "utility": { "label_bn": "শীতের টিপস", "kicker_bn": "শীতের টিপস" },
-    "product": { "label_bn": "উইন্টার কালেকশন", "kicker_bn": "শীতের গরম কাপড়" },
-    "proof": { "label_bn": "কাস্টমারদের কথা", "kicker_bn": "আপনাদের কথা" }
+    "product": { "label_bn": "উইন্টার কালেকশন", "kicker_bn": "শীতের গরম কাপড়" }
   },
   "weekly": {
     "saturday": "story",
@@ -25,13 +24,12 @@
     "tuesday": "product",
     "wednesday": "story",
     "thursday": "story",
-    "friday": "proof"
+    "friday": "utility"
   },
   "formats": {
     "story": { "facebook": "card", "instagram": "reel" },
     "utility": { "facebook": "reel", "instagram": "reel" },
-    "product": { "facebook": "carousel", "instagram": "carousel" },
-    "proof": { "facebook": "card", "instagram": "carousel" }
+    "product": { "facebook": "carousel", "instagram": "carousel" }
   },
   "hashtags": {
     "story": {
@@ -45,10 +43,6 @@
     "product": {
       "facebook": ["#KhujeNao", "#WinterCollection", "#DhakaShopping", "#Hoodie"],
       "instagram": ["#KhujeNao", "#WinterCollection", "#DhakaShopping", "#WinterWear", "#Hoodie", "#WinterStyle", "#Bangladesh", "#Dhaka"]
-    },
-    "proof": {
-      "facebook": ["#KhujeNao", "#CustomerReview", "#DhakaShopping", "#WinterWear"],
-      "instagram": ["#KhujeNao", "#CustomerReview", "#DhakaShopping", "#WinterWear", "#Bangladesh", "#DeshiLife", "#WinterStyle", "#FamilyStory"]
     }
   }
 }

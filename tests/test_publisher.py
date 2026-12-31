@@ -4,7 +4,7 @@ import json
 from datetime import date
 from pathlib import Path
 
-from src import pillars, publisher
+from src import catalog, pillars, publisher
 
 ROOT = Path(__file__).resolve().parent.parent
 
@@ -14,8 +14,8 @@ def _plan():
 
 
 def _item() -> pillars.ContentItem:
-    review = json.loads((ROOT / "config" / "reviews.json").read_text(encoding="utf-8"))["reviews"][0]
-    return pillars.proof_item(review=review, plan=_plan())
+    product = catalog.product("stylish-cotton-varsity-jacket")
+    return pillars.catalog_product_item(product=product, plan=_plan())
 
 
 class FakeClient:

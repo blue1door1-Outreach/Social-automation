@@ -57,19 +57,28 @@ def test_catalog_product_item_can_hide_prices() -> None:
     assert pillars.problems_for(item) == []
 
 
-def test_product_carousel_cards_end_with_a_text_only_cta() -> None:
+def test_product_reel_scenes_cover_hook_colours_price_and_cta() -> None:
     plan = _plan()
-    product = catalog.product("stylish-cotton-varsity-jacket")
-    item = pillars.catalog_product_item(product=product, plan=plan)
-    cards = pillars.product_carousel_cards(product, item, plan)
-    assert len(cards) == 4
-    assert cards[0][0] == "ভার্সিটি জ্যাকেট"
-    assert cards[0][2] == 0
-    assert cards[1][0] == "রঙ বেছে নিন"
-    assert "মেরুন" in cards[1][1]
-    assert cards[-1][2] is None
-    assert "ইনবক্স" in cards[-1][0]
-    assert all(headline.strip() for headline, _, _ in cards)
+    product = catalog.product("trendy-stylish-ladies-hoodie")
+    scenes = pillars.product_reel_scenes(product, plan)
+    colours = catalog.colour_images(product)
+    assert scenes[0]["style"] == "hook"
+    colour_scenes = [scene for scene in scenes if "রঙ:" in scene["caption"]]
+    assert len(colour_scenes) == len(colours)
+    for scene, (_slug, label, _url) in zip(colour_scenes, colours):
+        assert label in scene["caption"]
+        assert scene["kicker"] == product["name_bn"]
+    assert any("৳৮০০" in scene["caption"] for scene in scenes)
+    assert scenes[-1]["style"] == "cta"
+    assert "ইনবক্স" in scenes[-1]["caption"]
+    assert all(scene["audio"] for scene in scenes)
+    assert all(scene["motion"] for scene in scenes)
+    blob = "\n".join(
+        text
+        for scene in scenes
+        for text in (scene["caption"], scene["audio"], scene["kicker"], scene["badge"])
+    )
+    assert pillars.halal.text_problems(blob) == []
 
 
 def test_bangla_number() -> None:

@@ -1,0 +1,48 @@
+{
+  "notes": [
+    "Standard save-worthy tip carousels for Facebook and Instagram. Each one is a hook cover, one numbered tip per slide and a save/share card.",
+    "All copy is people-free, claim-free and passes the halal guard (no music, no promo pressure, no false promises)."
+  ],
+  "carousels": [
+    {
+      "id": "five-winter-basics",
+      "kicker": "শীতের চেকলিস্ট",
+      "badge": "শীতের টিপস",
+      "hook": "শীতে দরকারি\nপাঁচটি জিনিস",
+      "intro": "পাঁচটা ছোট জিনিস গুছিয়ে রাখলে শীতের সকাল আর পরিকল্পনা লাগে না।",
+      "swipe": "সোয়াইপ করুন →",
+      "question": "শীতে আপনার জন্য কোন জিনিসটা সবচেয়ে বেশি কাজে লাগে?",
+      "total": 5,
+      "tips": [
+        {
+          "title": "নিট সোয়েটার",
+          "body": "হালকা শীতে সকাল-সন্ধ্যার জন্য একটা আরামদায়ক নিট সোয়েটার।"
+        },
+        {
+          "title": "হুডি",
+          "body": "ঘরে-বাইরে দুটো জায়গাতেই সহজে পরা যায়, সঙ্গে থাকলে আরাম।"
+        },
+        {
+          "title": "হালকা প্যাডেড জ্যাকেট",
+          "body": "বেশি ঠান্ডার দিনে সোয়েটারের উপরে একটা হালকা প্যাডেড জ্যাকেট।"
+        },
+        {
+          "title": "স্কার্ফ",
+          "body": "গলা আর কান ঢেকে রাখে, বাতাস লাগলে সবচেয়ে বেশি আরাম দেয়।"
+        },
+        {
+          "title": "গরম মোজা",
+          "body": "পা গরম থাকলে পুরো শরীরই গরম লাগে, ঘরে বসেও।"
+        }
+      ],
+      "cta_kicker": "শীতের চেকলিস্ট",
+      "cta_title": "সেভ করে রাখুন",
+      "cta_lines": [
+        "শীতের দিনে কাজে লাগবে",
+        "বন্ধুকে পাঠান",
+        "Khuje Nao • khujenao.com"
+      ],
+      "cta_footer": "খুঁজে নাও"
+    }
+  ]
+}

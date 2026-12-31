@@ -11,7 +11,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Sequence
 
-from PIL import Image, ImageDraw, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 from . import graphics
 from .config import Brand
@@ -93,6 +93,81 @@ def compose_product_canvas(
         shadow.putalpha(shadow_mask.point(lambda value: int(value * 0.55)))
         canvas = Image.alpha_composite(canvas, shadow)
         canvas.alpha_composite(rounded, (px, py))
+
+    out_path = Path(out_path)
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    canvas.convert("RGB").save(out_path, format="JPEG", quality=92, optimize=True)
+    return out_path
+
+
+def _cover(image: Image.Image, width: int, height: int) -> Image.Image:
+    image = image.convert("RGB")
+    scale = max(width / image.width, height / image.height)
+    size = (max(1, round(image.width * scale)), max(1, round(image.height * scale)))
+    resized = image.resize(size, Image.LANCZOS)
+    left = (resized.width - width) // 2
+    top = (resized.height - height) // 2
+    return resized.crop((left, top, left + width, top + height))
+
+
+def compose_product_scene(
+    out_path: Path,
+    image: Path,
+    *,
+    brand: Brand,
+    box: tuple[int, int] = (960, 1040),
+    top: int = 160,
+) -> Path:
+    """Build a full-screen 1080x1920 product reel scene.
+
+    The square store photo fills the frame as a blurred, darkened backdrop while
+    the sharp garment sits whole and large in the middle. That keeps the product
+    un-cropped and gives the vertical reel real depth, the way a standard product
+    reel looks, instead of a small photo floating on a flat gradient.
+    """
+    with Image.open(Path(image)) as opened:
+        source = opened.convert("RGB")
+
+    width, height = CANVAS
+    backdrop = _cover(source, width, height).filter(ImageFilter.GaussianBlur(42))
+    backdrop = ImageEnhance.Brightness(backdrop).enhance(0.42)
+    backdrop = ImageEnhance.Color(backdrop).enhance(0.85)
+    canvas = backdrop.convert("RGBA")
+
+    # Soft dark floor so the lower-third caption stays readable on any photo.
+    shade = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
+    shade_draw = ImageDraw.Draw(shade)
+    for y in range(980, height):
+        t = (y - 980) / max(height - 980 - 1, 1)
+        alpha = int(210 * (t**1.25))
+        shade_draw.line([(0, y), (width, y)], fill=(16, 10, 4, alpha))
+    canvas = Image.alpha_composite(canvas, shade)
+
+    box_w, box_h = box
+    scale = min(box_w / source.width, box_h / source.height)
+    size = (max(1, round(source.width * scale)), max(1, round(source.height * scale)))
+    fitted = source.resize(size, Image.LANCZOS)
+    rounded = _rounded(fitted, 40)
+    px = (width - rounded.width) // 2
+    py = top + (box_h - rounded.height) // 2
+
+    shadow_mask = Image.new("L", CANVAS, 0)
+    shadow_mask.paste(rounded.split()[3], (px, py + 22))
+    shadow_mask = shadow_mask.filter(ImageFilter.GaussianBlur(28))
+    shadow = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
+    shadow.putalpha(shadow_mask.point(lambda value: int(value * 0.6)))
+    canvas = Image.alpha_composite(canvas, shadow)
+
+    border = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
+    border_draw = ImageDraw.Draw(border)
+    border_draw.rounded_rectangle(
+        (px - 3, py - 3, px + rounded.width + 3, py + rounded.height + 3),
+        radius=42,
+        outline=(255, 248, 236, 80),
+        width=3,
+    )
+    canvas.alpha_composite(rounded, (px, py))
+    canvas = Image.alpha_composite(canvas, border)
 
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)

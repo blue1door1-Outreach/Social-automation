@@ -44,7 +44,8 @@ def test_utility_item_uses_the_note_library() -> None:
     assert note["body_bn"] in item.caption
     assert item.caption.rstrip().endswith("Khuje Nao")
     assert item.beats
-    assert all(len(beat) <= 72 for beat in item.beats)
+    assert all(beat and not beat.endswith("…") for beat in item.beats)
+    assert any("বেস স্তর" in beat for beat in item.beats)
     assert pillars.problems_for(item) == []
 
 
@@ -59,13 +60,24 @@ def test_product_item_is_store_friendly() -> None:
     assert pillars.problems_for(item) == []
 
 
-def test_proof_item_quotes_a_review() -> None:
-    review = _load("reviews.json")["reviews"][0]
-    item = pillars.proof_item(review=review, plan=_plan())
-    assert item.pillar == "proof"
-    assert review["text_bn"] in item.caption
-    assert review["name_bn"] in item.caption
+def test_utility_carousel_item_lists_tips_and_has_no_halal_problems() -> None:
+    carousel = _load("utility_carousels.json")["carousels"][0]
+    item = pillars.utility_carousel_item(carousel=carousel, plan=_plan())
+    assert item.pillar == "utility"
+    assert item.slug == f"utility-{carousel['id']}"
+    assert carousel["hook"].replace("\n", " ") in item.caption
+    for tip in carousel["tips"]:
+        assert tip["title"] in item.caption
+    assert "সেভ করে রাখুন" in item.caption
     assert pillars.problems_for(item) == []
+
+
+def test_content_plan_has_no_proof_pillar() -> None:
+    plan = _plan()
+    assert "proof" not in plan["pillars"]
+    assert "proof" not in plan["formats"]
+    assert "proof" not in plan["hashtags"]
+    assert "proof" not in plan["weekly"].values()
 
 
 def test_hashtags_are_deduped_and_capped() -> None:

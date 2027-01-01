@@ -255,6 +255,14 @@
       "subtopic": "sports-day",
       "title": "বার্ষিক ক্রীড়া প্রতিযোগিতার শেষ বাঁশি বাজার পর কী হলো",
       "source": "gemini-story"
+    },
+    {
+      "date": "2027-01-02",
+      "id": "seasonal-first-fog",
+      "category": "seasonal",
+      "subtopic": "first-fog-walk",
+      "title": "শীতের কুয়াশায় চেনা ঢাকাটা কেন অচেনা লাগে",
+      "source": "gemini-story"
     }
   ]
 }

@@ -52,17 +52,25 @@ def _data_uri(path: Path) -> str:
     return f"data:{mime};base64," + base64.b64encode(Path(path).read_bytes()).decode("ascii")
 
 
-def _screenshot(html_text: str, out_path: Path, *, chrome: str | None, timeout: int = 90) -> Path:
+def _screenshot(
+    html_text: str,
+    out_path: Path,
+    *,
+    chrome: str | None,
+    timeout: int = 90,
+    size: tuple[int, int] = CANVAS,
+) -> Path:
     out_path = Path(out_path)
     out_path.parent.mkdir(parents=True, exist_ok=True)
     chrome = chrome or graphics.find_chrome()
     if not chrome:
         raise CardError("headless Chrome is required for Bangla cards")
-    page = out_path.parent / "_card.html"
+    page = out_path.parent / f"_{out_path.stem}.html"
     page.write_text(html_text, encoding="utf-8")
     shot = out_path.resolve()
     if shot.exists():
         shot.unlink()
+    width, height = int(size[0]), int(size[1])
     command = [
         chrome,
         "--headless=new",
@@ -73,7 +81,7 @@ def _screenshot(html_text: str, out_path: Path, *, chrome: str | None, timeout: 
         "--force-device-scale-factor=1",
         "--run-all-compositor-stages-before-draw",
         "--virtual-time-budget=4000",
-        f"--window-size={CANVAS[0]},{CANVAS[1]}",
+        f"--window-size={width},{height}",
         f"--screenshot={shot}",
         page.resolve().as_uri(),
     ]
@@ -85,8 +93,8 @@ def _screenshot(html_text: str, out_path: Path, *, chrome: str | None, timeout: 
         tail = (result.stderr or result.stdout or "").strip()[-400:]
         raise CardError(f"headless Chrome produced no card. {tail}")
     with Image.open(shot) as image:
-        if image.size != CANVAS:
-            image.convert("RGB").resize(CANVAS, Image.LANCZOS).save(
+        if image.size != (width, height):
+            image.convert("RGB").resize((width, height), Image.LANCZOS).save(
                 shot, format="PNG", optimize=True
             )
     return shot

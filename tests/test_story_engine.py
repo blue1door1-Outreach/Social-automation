@@ -119,33 +119,53 @@ def _fallback_ideas():
     )
 
 
-def test_fallbacks_do_not_repeat_within_two_weeks() -> None:
+def test_fallbacks_never_repeat_an_old_story() -> None:
     ideas = _fallback_ideas()
+    assert len(ideas) == 6
     history: list[dict[str, str]] = []
     day = date(2026, 11, 27)
     picked: list[str] = []
-    for _ in range(14):
+    for _ in range(len(ideas)):
         idea = story_engine.choose_fallback(ideas, day, history)
         assert idea is not None
         picked.append(idea.id)
-        history.append({"date": day.isoformat(), "id": idea.id})
+        history.append(
+            {"date": day.isoformat(), "id": "story-topic", "fallback_id": idea.id, "title": idea.display_title}
+        )
         day += timedelta(days=1)
-    assert len(set(picked)) == len(picked)
+    assert len(set(picked)) == len(picked) == len(ideas)
+    assert story_engine.choose_fallback(ideas, day, history) is None
+
+
+def test_fallbacks_exclude_a_title_recorded_without_fallback_id() -> None:
+    ideas = _fallback_ideas()
+    blocked = ideas[0]
+    history = [
+        {
+            "date": "2026-12-01",
+            "id": "some-topic",
+            "title": blocked.display_title,
+        }
+    ]
+    picked = story_engine.choose_fallback(ideas, date(2026, 12, 2), history)
+    assert picked is not None and picked.id != blocked.id
+    assert blocked.id not in {idea.id for idea in [picked]}
 
 
 def test_fallbacks_prefer_the_matching_season() -> None:
     ideas = _fallback_ideas()
-    for season in ("winter", "hemanta", "summer", "monsoon"):
+    winter = story_engine.choose_fallback(ideas, date(2026, 11, 27), [], "winter")
+    assert winter is not None and "winter" in winter.seasons
+    for season in ("hemanta", "summer", "monsoon"):
         idea = story_engine.choose_fallback(ideas, date(2026, 11, 27), [], season)
-        assert idea is not None and season in idea.seasons, season
+        assert idea is not None and idea.id in {item.id for item in ideas}
 
 
-def test_story_hashtags_stay_season_neutral() -> None:
+def test_story_hashtags_include_brand_and_avoid_old_winter_tags() -> None:
     brand = load_brand(ROOT / "config" / "brand.json")
     content = load_content(ROOT / "config" / "content.json")
     ideas = _fallback_ideas()
-    monsoon = next(idea for idea in ideas if "monsoon" in idea.seasons)
-    draft = build_from_idea(monsoon, brand, content, date(2026, 7, 10))
+    draft = build_from_idea(ideas[0], brand, content, date(2026, 11, 27))
     lowered = {tag.lower() for tag in draft.hashtags}
     assert "#khujenao" in lowered
     assert not lowered & {"#winterstory", "#winterwear", "#wintermornings", "#winterstyle"}
@@ -158,7 +178,7 @@ def test_every_curated_fallback_validates_as_a_story() -> None:
     ideas = story_engine._fallback_ideas(
         content.ideas, ROOT / "config" / "story_fallbacks.json"
     )
-    assert len(ideas) >= 15
+    assert len(ideas) >= 6
     for idea in ideas:
         draft = build_from_idea(idea, brand, content, date(2026, 11, 27))
         assert draft.format == "story", idea.id

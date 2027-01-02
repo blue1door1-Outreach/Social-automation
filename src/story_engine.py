@@ -54,6 +54,11 @@ MAX_PARAGRAPHS = 18
 MAX_TITLE = 60
 MAX_SUBLINE = 90
 
+# Stories that already ran on the page (or were in the old sample set). They
+# stay in content.json for the writers/tests but must never return as a
+# fallback or daily story.
+RETIRED_FALLBACK_IDS = frozenset({"folded-sweater-in-wardrobe"})
+
 LATIN_RE = re.compile(r"[A-Za-z]")
 
 
@@ -102,9 +107,10 @@ class StoryResult:
     category: str
     title: str
     subtopic: str = ""
+    fallback_id: str = ""
 
     def history_entry(self, day: date) -> dict[str, Any]:
-        return {
+        entry = {
             "date": day.isoformat(),
             "id": self.topic_id,
             "category": self.category,
@@ -112,6 +118,9 @@ class StoryResult:
             "title": self.title,
             "source": self.source,
         }
+        if self.fallback_id:
+            entry["fallback_id"] = self.fallback_id
+        return entry
 
 
 def _str_tuple(item: dict[str, Any], key: str) -> tuple[str, ...]:
@@ -555,14 +564,47 @@ def _fallback_ideas(
     content_stories: Sequence[ContentIdea],
     fallback_path: Path | None,
 ) -> tuple[ContentIdea, ...]:
-    ideas: list[ContentIdea] = [idea for idea in content_stories if idea.is_long_story]
+    ideas: list[ContentIdea] = [
+        idea
+        for idea in content_stories
+        if idea.is_long_story and idea.id not in RETIRED_FALLBACK_IDS
+    ]
     if fallback_path and Path(fallback_path).exists():
         from .content import load_content
 
         # Reuse the same loader so the fallback file follows one shape.
         loaded = load_content(fallback_path)
-        ideas.extend(idea for idea in loaded.ideas if idea.is_long_story)
+        ideas.extend(
+            idea
+            for idea in loaded.ideas
+            if idea.is_long_story and idea.id not in RETIRED_FALLBACK_IDS
+        )
     return tuple(ideas)
+
+
+def _title_key(text: str) -> str:
+    return re.sub(r"\s+", " ", str(text or "")).strip().lower()
+
+
+def used_fallback_keys(history: Sequence[dict[str, Any]]) -> tuple[set[str], set[str]]:
+    """Every fallback id and story title ever recorded, so an old story never returns.
+
+    Earlier runs recorded only the topic id, not the fallback id. The title is
+    stored in both cases, so matching either one keeps old stories out of the
+    fallback pool for good.
+    """
+    ids: set[str] = set()
+    titles: set[str] = set()
+    for entry in history:
+        if not isinstance(entry, dict):
+            continue
+        fallback_id = str(entry.get("fallback_id") or "").strip()
+        if fallback_id:
+            ids.add(fallback_id)
+        title = _title_key(str(entry.get("title") or ""))
+        if title:
+            titles.add(title)
+    return ids, titles
 
 
 def choose_fallback(
@@ -573,9 +615,15 @@ def choose_fallback(
 ) -> ContentIdea | None:
     if not ideas:
         return None
-    used = recent_ids(history, day, 60)
-    fresh = [idea for idea in ideas if idea.id not in used]
-    pool = fresh or list(ideas)
+    used_ids, used_titles = used_fallback_keys(history)
+    fresh = [
+        idea
+        for idea in ideas
+        if idea.id not in used_ids and _title_key(idea.display_title) not in used_titles
+    ]
+    if not fresh:
+        return None
+    pool = fresh
     if season:
         seasonal = [idea for idea in pool if season in idea.seasons]
         if seasonal:
@@ -634,7 +682,9 @@ def build_daily_story(
             _fallback_ideas(content_stories, fallback_path), day, history, season
         )
         if fallback is None:
-            raise ValueError("no curated fallback story is available")
+            raise ValueError(
+                "no unused curated fallback story is available; add a fresh fallback"
+            )
         log.warning("story: using curated fallback %s", fallback.id)
         return StoryResult(
             idea=replace(fallback, format="story"),
@@ -644,6 +694,7 @@ def build_daily_story(
             category=topic.category,
             title=fallback.display_title,
             subtopic=topic.subtopic,
+            fallback_id=fallback.id,
         )
 
     return StoryResult(

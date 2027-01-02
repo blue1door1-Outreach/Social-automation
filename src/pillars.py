@@ -153,6 +153,7 @@ def story_item(
     plan: Mapping[str, Any],
     topic_tags: Sequence[str] = (),
     concept: str = "comfort",
+    slug: str | None = None,
 ) -> ContentItem:
     kicker, label = pillar_labels(plan, "story")
     caption = "\n\n".join(
@@ -163,7 +164,7 @@ def story_item(
     beats = story_beats(title, story, question)
     return ContentItem(
         pillar="story",
-        slug=f"story-{day}",
+        slug=slug or f"story-{day}",
         title_bn=title,
         caption=caption.strip(),
         hashtags=plan_hashtags(plan, "story", "facebook", topic_tags),
@@ -242,6 +243,7 @@ def utility_carousel_item(*, carousel: Mapping[str, Any], plan: Mapping[str, Any
     numbered = "\n".join(
         f"{bangla_number(index)}. {title}" for index, title in enumerate(titles, start=1)
     )
+    share = "দরকার হলে বন্ধুকে পাঠান।"
     caption = "\n\n".join(
         part
         for part in (
@@ -249,25 +251,108 @@ def utility_carousel_item(*, carousel: Mapping[str, Any], plan: Mapping[str, Any
             intro,
             numbered,
             "সেভ করে রাখুন, পরে কাজে লাগবে।",
+            share,
             question,
             store_line(plan),
         )
         if part and part.strip()
     )
     beats = tuple(dict.fromkeys(beat for beat in (hook, *titles) if beat))
+    label_category = str(carousel.get("kicker") or label).strip()
+    first_comment = (
+        f"{question}\n\n{label_category} নিয়ে আরও দেখুন: {store_url(plan)}"
+        if question
+        else f"আরও দেখুন: {store_url(plan)}"
+    )
+    extra_tags = tuple(str(tag) for tag in (carousel.get("hashtags") or ()) if str(tag).strip())
     return ContentItem(
         pillar="utility",
         slug=f"utility-{carousel_id}",
         title_bn=_clip(hook, 60),
         caption=caption.strip(),
-        hashtags=plan_hashtags(plan, "utility", "facebook"),
-        first_comment=question,
+        hashtags=plan_hashtags(plan, "utility", "facebook", extra_tags),
+        first_comment=first_comment,
         beats=beats,
         audio_text=" ".join(beats),
         kicker_bn=kicker,
         label_bn=label,
         concept=str(carousel.get("concept") or "wardrobe"),
         meta={"carousel_id": carousel_id},
+        extra_tags=extra_tags,
+    )
+
+
+def utility_tip_item(*, tip: Mapping[str, Any], plan: Mapping[str, Any]) -> ContentItem:
+    """Build a value-first utility reel or 9:16 Instagram Story item.
+
+    ``steps`` are short practical tips. Reels use their titles as voiceover
+    scenes; Instagram Stories show the title + body on the vertical card.
+    """
+    kicker, label = pillar_labels(plan, "utility")
+    tip_id = str(tip.get("id") or "tip")
+    hook = " ".join(str(tip.get("hook_bn") or "").split())
+    intro = str(tip.get("intro_bn") or "").strip()
+    steps = list(tip.get("steps") or ())
+    titles = [
+        " ".join(str(step.get("title_bn") if isinstance(step, Mapping) else step).split())
+        for step in steps
+    ]
+    titles = [title for title in titles if title]
+    question = " ".join(str(tip.get("question_bn") or "").split())
+    save = " ".join(str(tip.get("save_bn") or "সেভ করে রাখুন, পরে কাজে লাগবে।").split())
+    share = " ".join(str(tip.get("share_bn") or "").split())
+    numbered = "\n".join(
+        f"{bangla_number(index)}. {title}" for index, title in enumerate(titles, start=1)
+    )
+    caption = "\n\n".join(
+        part
+        for part in (
+            hook,
+            intro,
+            numbered,
+            save,
+            share,
+            question,
+            store_line(plan),
+        )
+        if part and part.strip()
+    )
+    kind = str(tip.get("format") or "reel").strip().lower()
+    if kind == "reel":
+        beats = tuple(dict.fromkeys(beat for beat in (hook, *titles, save) if beat))
+    else:
+        beats = tuple(dict.fromkeys(beat for beat in (hook, *titles) if beat))
+    category = " ".join(str(tip.get("category_bn") or "").strip().split())
+    first_comment = (
+        f"{question}\n\n{category} দেখুন: {store_url(plan)}"
+        if question and category
+        else question or f"আরও দেখুন: {store_url(plan)}"
+    )
+    extra_tags = tuple(str(tag) for tag in (tip.get("hashtags") or ()) if str(tag).strip())
+    return ContentItem(
+        pillar="utility",
+        slug=f"utility-{tip_id}",
+        title_bn=_clip(hook, 60),
+        caption=caption.strip(),
+        hashtags=plan_hashtags(plan, "utility", "facebook", extra_tags),
+        first_comment=first_comment,
+        beats=beats,
+        audio_text=" ".join(beats),
+        kicker_bn=str(tip.get("kicker_bn") or kicker).strip(),
+        label_bn=label,
+        concept=str(tip.get("concept") or "comfort"),
+        meta={
+            "tip_id": tip_id,
+            "format": kind,
+            "hook_bn": hook,
+            "intro_bn": intro,
+            "steps": [dict(step) if isinstance(step, Mapping) else {"title_bn": str(step)} for step in steps],
+            "question_bn": question,
+            "save_bn": save,
+            "category_bn": category,
+            "hashtags": list(extra_tags),
+        },
+        extra_tags=extra_tags,
     )
 
 
@@ -440,14 +525,17 @@ def product_reel_scenes(
     cta = order_cta(plan)
     motions = ("in", "out", "left", "right")
     last_colour = max(len(labels) - 1, 0)
+    hook_bn = str(product.get("reel_hook_bn") or "").strip()
+    hook_audio = str(product.get("reel_audio_bn") or "").strip()
+    hook_caption = hook_bn or (f"শীতের আরামদায়ক\n**{name}**" if name else "শীতের আরামদায়ক")
 
     scenes: list[dict[str, Any]] = [
         {
-            "caption": f"শীতের আরামদায়ক\n**{name}**" if name else "শীতের আরামদায়ক",
+            "caption": hook_caption,
             "kicker": kicker,
             "badge": "",
             "style": "hook",
-            "audio": f"শীতের আরামদায়ক {name}।",
+            "audio": hook_audio or f"শীতের আরামদায়ক {name}।",
             "motion": "in",
             "colour": 0,
         }

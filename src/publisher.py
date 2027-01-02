@@ -14,7 +14,7 @@ from typing import Any, Mapping, Sequence
 
 from .buffer_client import BufferClient, BufferError, BufferUncertain
 from .config import Brand
-from .pillars import ContentItem, plan_hashtags
+from .pillars import ContentItem, item_hashtags
 
 CHANNEL_ENV = {"facebook": "BUFFER_CHANNEL_FB", "instagram": "BUFFER_CHANNEL_IG"}
 TARGETS = ("facebook", "instagram")
@@ -47,7 +47,7 @@ def due_at(day: date, hhmm: str, brand: Brand) -> str:
 
 
 def caption_for(item: ContentItem, plan: Mapping[str, Any], platform: str) -> str:
-    tags = plan_hashtags(plan, item.pillar, platform)
+    tags = item_hashtags(item, plan, platform)
     return item.caption + ("\n\n" + " ".join(tags) if tags else "")
 
 

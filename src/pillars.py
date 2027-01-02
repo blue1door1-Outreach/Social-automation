@@ -51,6 +51,7 @@ class ContentItem:
     concept: str
     background: Path | None = None
     meta: dict[str, Any] = field(default_factory=dict)
+    extra_tags: tuple[str, ...] = ()
 
 
 def _clip(text: str, limit: int = 92) -> str:
@@ -92,12 +93,27 @@ def plan_hashtags(plan: Mapping[str, Any], pillar: str, platform: str, extra: Se
     return _dedupe([*base, *extra])
 
 
+def item_hashtags(item: ContentItem, plan: Mapping[str, Any], platform: str) -> tuple[str, ...]:
+    """Plan hashtags for a platform plus any product/topic-specific tags."""
+    return plan_hashtags(plan, item.pillar, platform, item.extra_tags)
+
+
 def store_line(plan: Mapping[str, Any]) -> str:
-    return str((plan.get("store") or {}).get("brand_line_bn") or "").strip()
+    """Brand sign-off with the store link, kept short and ad-free."""
+    store = plan.get("store") or {}
+    line = str(store.get("brand_line_bn") or "").strip()
+    url = str(store.get("url") or "").strip()
+    if line and url and url not in line:
+        return f"{line}\n{url}"
+    return line or url
 
 
 def order_cta(plan: Mapping[str, Any]) -> str:
     return str((plan.get("store") or {}).get("order_cta_bn") or "অর্ডার করতে ইনবক্স করুন").strip()
+
+
+def store_url(plan: Mapping[str, Any]) -> str:
+    return str((plan.get("store") or {}).get("url") or "https://www.khujenao.com").strip().rstrip("/")
 
 
 def pillar_labels(plan: Mapping[str, Any], pillar: str) -> tuple[str, str]:
@@ -322,8 +338,10 @@ def catalog_product_item(
 ) -> ContentItem:
     """Build a product post from a ``config/catalog.json`` entry.
 
-    Prices and delivery charges are only written when ``store.show_prices`` is
-    on and the numbers are real, so the caption never makes an unverified claim.
+    Prices and delivery charges stay off the post by default. The caption gives
+    the product page link for details and a soft inbox CTA for ordering. Prices
+    are only written when ``store.show_prices`` is explicitly turned on and the
+    numbers are real, so the caption never makes an unverified claim.
     """
     kicker, label = pillar_labels(plan, "product")
     name = str(product.get("name_bn") or product.get("name_en") or "").strip()
@@ -334,16 +352,22 @@ def catalog_product_item(
     show_price = bool((plan.get("store") or {}).get("show_prices", False))
     price = product.get("price_bdt")
     cta = order_cta(plan)
-    question = "শীতে আপনার জন্য কোন রঙটা সবচেয়ে ভালো লাগবে?"
+    collection = str(product.get("collection_bn") or "শীতের গরম কাপড়").strip()
+    kicker = str(product.get("kicker_bn") or kicker).strip()
+    question = str(
+        product.get("question_bn") or "আপনার জন্য কোন রঙটা সবচেয়ে ভালো লাগবে?"
+    ).strip()
     colour_line = ("রঙ: " + ", ".join(labels)) if labels else ""
     price_line = f"দাম: ৳{bangla_number(price)}" if (show_price and price is not None) else ""
-    delivery = delivery_line(plan)
+    delivery = delivery_line(plan) if show_price else ""
     facts = "\n".join(part for part in (colour_line, price_line, delivery) if part)
-    order_line = f"{cta}, অথবা ওয়েবসাইটে অর্ডার করুন: {url}" if url else cta
+    order_line = (
+        f"{cta}\nবিস্তারিত দেখুন: {url}" if url else cta
+    )
     caption = "\n\n".join(
         part
         for part in (
-            f"শীতের গরম কাপড় — {name}" if name else "",
+            f"{collection} — {name}" if name else "",
             line,
             facts,
             order_line,
@@ -368,12 +392,13 @@ def catalog_product_item(
     first_comment = (
         f"প্রোডাক্ট লিংক: {url}\nসাইজ ও অর্ডার নিয়ে জানতে ইনবক্স করুন।" if url else cta
     )
+    extra_tags = tuple(str(tag) for tag in (product.get("hashtags") or ()) if str(tag).strip())
     return ContentItem(
         pillar="product",
         slug=f"product-{product.get('id') or 'item'}",
         title_bn=name,
         caption=caption.strip(),
-        hashtags=plan_hashtags(plan, "product", "facebook"),
+        hashtags=plan_hashtags(plan, "product", "facebook", extra_tags),
         first_comment=first_comment,
         beats=beats,
         audio_text=" ".join(beats),
@@ -388,6 +413,7 @@ def catalog_product_item(
             "colours": labels,
             "images": [image for _, _, image in colours],
         },
+        extra_tags=extra_tags,
     )
 
 
@@ -453,7 +479,7 @@ def product_reel_scenes(
     scenes.append(
         {
             "caption": "অর্ডার করতে\n**ইনবক্স করুন**",
-            "kicker": name,
+            "kicker": "khujenao.com",
             "badge": "",
             "style": "cta",
             "audio": cta if cta.endswith(("।", "!", "?")) else f"{cta}।",
@@ -467,5 +493,9 @@ def product_reel_scenes(
 def problems_for(item: ContentItem, cfg: halal.HalalConfig | None = None) -> list[str]:
     """Halal problems in the caption, hashtags, comment and beats."""
     cfg = cfg or halal.load()
-    blob = "\n".join([item.title_bn, item.caption, item.first_comment, *item.beats, " ".join(item.hashtags)])
+    stack = [item.title_bn, item.caption, item.first_comment, *item.beats]
+    stack.append(" ".join(item.hashtags))
+    if item.extra_tags:
+        stack.append(" ".join(item.extra_tags))
+    blob = "\n".join(stack)
     return halal.text_problems(blob, cfg)

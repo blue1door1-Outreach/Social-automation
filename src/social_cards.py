@@ -5,10 +5,10 @@ hook, every slide carries one idea, the product is large and easy to see, and
 the last slide tells people what to do next. These templates follow that
 structure:
 
-* **Product carousel** - the cover shows the real product photo large with name,
-  price and a swipe cue; each colour gets its own full slide; the last slide is
-  the order card. Photos sit on a blurred version of themselves so the garment
-  stays whole and sharp instead of being cropped.
+* **Product carousel** - the cover shows the real product photo large with name
+  and a swipe cue; each colour gets its own full slide; the last slide is the
+  inbox order card with the store link. Photos sit on a blurred version of
+  themselves so the product stays whole and sharp instead of being cropped.
 * **Tip carousel** - a bold typographic cover, one numbered tip per slide with a
   short line of body copy, and a save/share call to action at the end.
 
@@ -456,6 +456,7 @@ def build_product_carousel(
     paths: list[Path] = []
     digits = str.maketrans("0123456789", "০১২৩৪৫৬৭৮৯")
     total_label = f"{len(labels):02d}".translate(digits)
+    single = len(labels) == 1
 
     # Cover
     paths.append(
@@ -468,12 +469,16 @@ def build_product_carousel(
             title=title,
             subline=line,
             price=price,
-            swipe=f"আরও {len(labels):02d}".translate(digits) + " রঙ দেখুন →",
+            swipe=(
+                "সোয়াইপ করুন →"
+                if single
+                else f"সব {len(labels):02d}".translate(digits) + " রঙ দেখুন →"
+            ),
             chrome=chrome,
         )
     )
 
-    # One colour per slide
+    # One colour per slide (for a single-colour product, one detail slide)
     for offset, (image, label) in enumerate(zip(images, labels), start=2):
         sub_bits = [f"{title}"]
         if price:
@@ -483,7 +488,11 @@ def build_product_carousel(
                 out_dir / f"card-{offset:02d}.png",
                 brand=brand,
                 photo=image,
-                badge=f"রঙ {offset - 1:02d}".translate(digits) + f"/{total_label}",
+                badge=(
+                    "প্রোডাক্ট"
+                    if single
+                    else f"রঙ {offset - 1:02d}".translate(digits) + f"/{total_label}"
+                ),
                 kicker=title,
                 title=str(label),
                 subline=" • ".join(sub_bits),
@@ -492,13 +501,13 @@ def build_product_carousel(
             )
         )
 
-    # Closing order card
-    lines = [delivery] if delivery else []
+    # Closing order card. Prices and delivery charges stay hidden by default;
+    # the post points to the product link and the inbox instead.
+    lines: list[str] = []
+    if show:
+        lines.extend(part for part in (delivery, f"দাম {price}" if price else "") if part)
     lines.append("প্রোডাক্ট লিংক প্রথম কমেন্টে দেওয়া আছে")
-    if price:
-        lines.append(f"দাম {price} • khujenao.com")
-    else:
-        lines.append("khujenao.com")
+    lines.append("বিস্তারিত দেখুন: khujenao.com")
     paths.append(
         render_cta_slide(
             out_dir / f"card-{len(paths) + 1:02d}.png",

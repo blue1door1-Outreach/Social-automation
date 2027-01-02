@@ -32,6 +32,7 @@ def test_story_item_has_caption_beats_and_no_halal_problems() -> None:
     assert item.caption.startswith(story["title_bn"])
     assert story["question_bn"] in item.caption
     assert "Khuje Nao" in item.caption
+    assert "https://www.khujenao.com" in item.caption
     assert 2 <= len(item.beats) <= 4
     assert item.first_comment == story["question_bn"]
     assert pillars.problems_for(item) == []
@@ -42,7 +43,8 @@ def test_utility_item_uses_the_note_library() -> None:
     item = pillars.utility_item(note=note, plan=_plan())
     assert item.pillar == "utility"
     assert note["body_bn"] in item.caption
-    assert item.caption.rstrip().endswith("Khuje Nao")
+    assert "Khuje Nao" in item.caption
+    assert item.caption.rstrip().endswith("https://www.khujenao.com")
     assert item.beats
     assert all(beat and not beat.endswith("…") for beat in item.beats)
     assert any("বেস স্তর" in beat for beat in item.beats)

@@ -3,8 +3,8 @@
   "store": {
     "url": "https://www.khujenao.com",
     "order_cta_bn": "অর্ডার করতে ইনবক্স করুন",
-    "brand_line_bn": "শীতের গরম কাপড়ের খোঁজে — Khuje Nao",
-    "show_prices": true,
+    "brand_line_bn": "Khuje Nao — আপনার প্রতিদিনের শপিং ঠিকানা",
+    "show_prices": false,
     "delivery_inside_dhaka_bdt": 80,
     "delivery_outside_dhaka_bdt": 120
   },
@@ -41,8 +41,8 @@
       "instagram": ["#KhujeNao", "#WinterTips", "#WinterCare", "#Layering", "#Knitwear", "#DhakaShopping", "#Bangladesh", "#DeshiLife"]
     },
     "product": {
-      "facebook": ["#KhujeNao", "#WinterCollection", "#DhakaShopping", "#Hoodie"],
-      "instagram": ["#KhujeNao", "#WinterCollection", "#DhakaShopping", "#WinterWear", "#Hoodie", "#WinterStyle", "#Bangladesh", "#Dhaka"]
+      "facebook": ["#KhujeNao", "#EverydayShopping", "#DhakaShopping", "#Bangladesh"],
+      "instagram": ["#KhujeNao", "#EverydayShopping", "#DhakaShopping", "#Bangladesh", "#DeshiStyle", "#OnlineShoppingBD"]
     }
   }
 }

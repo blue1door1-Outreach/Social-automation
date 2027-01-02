@@ -27,37 +27,60 @@ def test_catalog_lists_real_store_products() -> None:
         assert product["url"].startswith("https://www.khujenao.com/products/")
         assert isinstance(product["price_bdt"], int) and product["price_bdt"] > 0
         colours = catalog.colour_images(product)
-        assert len(colours) >= 2
+        assert len(colours) >= 1
         for slug, label_bn, url in colours:
             assert slug and label_bn
             assert url.startswith("https://img.khujenao.com/")
 
 
-def test_catalog_product_item_carries_price_delivery_and_link() -> None:
+def test_every_catalog_product_post_hides_prices_and_passes_halal() -> None:
+    plan = _plan()
+    for product in catalog.load()["products"]:
+        item = pillars.catalog_product_item(product=product, plan=plan)
+        assert "৳" not in item.caption, product["id"]
+        assert "দাম:" not in item.caption, product["id"]
+        assert "ডেলিভারি" not in item.caption, product["id"]
+        assert product["url"] in item.caption, product["id"]
+        assert product["url"] in item.first_comment, product["id"]
+        assert "ইনবক্স করুন" in item.caption, product["id"]
+        assert plan["store"]["url"] in item.caption, product["id"]
+        assert pillars.problems_for(item) == [], product["id"]
+        tags = pillars.item_hashtags(item, plan, "facebook")
+        assert "#KhujeNao" in tags
+        assert len(tags) <= 10
+        assert len(item.extra_tags) >= 1, product["id"]
+
+
+def test_catalog_product_item_hides_prices_and_carries_product_link() -> None:
+    plan = _plan()
+    assert plan["store"]["show_prices"] is False
     product = catalog.product("stylish-cotton-varsity-jacket")
-    item = pillars.catalog_product_item(product=product, plan=_plan())
+    item = pillars.catalog_product_item(product=product, plan=plan)
     assert item.pillar == "product"
     assert item.title_bn == "ভার্সিটি জ্যাকেট"
-    assert "৳৭৫০" in item.caption
-    assert "ঢাকার ভিতরে ডেলিভারি ৮০৳" in item.caption
+    assert "৳" not in item.caption
+    assert "দাম:" not in item.caption
+    assert "ডেলিভারি" not in item.caption
     assert product["url"] in item.caption
     assert "ইনবক্স করুন" in item.caption
     assert product["url"] in item.first_comment
+    assert "ইনবক্স করুন" in item.first_comment
+    assert plan["store"]["url"] in item.caption
     assert item.beats
     assert pillars.problems_for(item) == []
 
 
-def test_catalog_product_item_can_hide_prices() -> None:
+def test_catalog_product_item_prices_can_still_be_enabled_explicitly() -> None:
     plan = _plan()
-    plan["store"]["show_prices"] = False
+    plan["store"]["show_prices"] = True
     product = catalog.product("trendy-stylish-ladies-hoodie")
     item = pillars.catalog_product_item(product=product, plan=plan)
-    assert "৳৮০০" not in item.caption
+    assert "৳৮০০" in item.caption
     assert "ইনবক্স করুন" in item.caption
     assert pillars.problems_for(item) == []
 
 
-def test_product_reel_scenes_cover_hook_colours_price_and_cta() -> None:
+def test_product_reel_scenes_cover_hook_colours_and_inbox_cta() -> None:
     plan = _plan()
     product = catalog.product("trendy-stylish-ladies-hoodie")
     scenes = pillars.product_reel_scenes(product, plan)
@@ -68,8 +91,10 @@ def test_product_reel_scenes_cover_hook_colours_price_and_cta() -> None:
     for scene, (_slug, label, _url) in zip(colour_scenes, colours):
         assert label in scene["caption"]
         assert scene["kicker"] == product["name_bn"]
-    assert any("৳৮০০" in scene["caption"] for scene in scenes)
+    assert not any("৳" in scene["caption"] for scene in scenes)
+    assert not any("দাম" in scene["caption"] for scene in scenes)
     assert scenes[-1]["style"] == "cta"
+    assert scenes[-1]["kicker"] == "khujenao.com"
     assert "ইনবক্স" in scenes[-1]["caption"]
     assert all(scene["audio"] for scene in scenes)
     assert all(scene["motion"] for scene in scenes)

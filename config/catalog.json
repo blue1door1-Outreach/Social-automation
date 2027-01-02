@@ -1,11 +1,12 @@
 {
   "store_url": "https://www.khujenao.com",
-  "checked": "2026-12-31",
+  "checked": "2027-01-02",
   "notes": [
-    "Real products from khujenao.com. Every colour photo listed here is a flat-lay or hanger shot with no people, faces or hands; model shots were left out for the halal media rule.",
-    "Prices and colour photos were read from the store on 2026-12-31 and each label was checked against the photo. Re-check a product page before its post is scheduled.",
+    "Real products from khujenao.com across the shop's everyday categories. Every colour photo listed here is a product-only shot with no people, faces, hands or models; model shots were left out for the halal media rule.",
+    "Prices are kept here for internal reference only. Content posts hide prices and delivery charges by default (content_plan.json store.show_prices=false) and point to the product link plus a soft inbox CTA.",
+    "Colour photos and prices were re-checked on the store on 2027-01-02 and each label was checked against the photo. Re-check a product page before its post is scheduled.",
     "Store image filenames do not always match the colour inside the photo (for example varsity's grey-1200.webp shows the black jacket), so trust the label_bn and the photo, not the filename.",
-    "Some photos carry small decorative prints (cat, bow, teddy, English lettering); these five were picked because they are people-free. The kids set uses its plain lavender photo, not the teddy one.",
+    "Some photos carry small decorative prints (cat, bow, teddy, English lettering); these were picked because they are people-free. The kids set uses its plain lavender photo, not the teddy one.",
     "To add a product: copy an entry, use the store product slug as id, and list only people-free image URLs."
   ],
   "products": [
@@ -18,6 +19,12 @@
       "material_bn": "কটন",
       "line_bn": "কটন ফেব্রিকের ভার্সিটি জ্যাকেট — শীতে ট্রেন্ডি আর আরামদায়ক।",
       "concept": "jacket",
+      "hashtags": [
+        "#WinterCollection",
+        "#WinterWear",
+        "#VarsityJacket",
+        "#WinterStyle"
+      ],
       "colours": [
         {
           "slug": "maroon",
@@ -34,7 +41,10 @@
           "label_bn": "নেভি",
           "image": "https://img.khujenao.com/images/shopbase/stylish-cotton-varsity-jacket/black-1200.webp"
         }
-      ]
+      ],
+      "kicker_bn": "উইন্টার কালেকশন",
+      "collection_bn": "শীতের গরম কাপড়",
+      "question_bn": "আপনার জন্য কোন রঙটা সবচেয়ে ভালো লাগবে?"
     },
     {
       "id": "stylish-crew-neck-sweatshirt",
@@ -45,6 +55,12 @@
       "material_bn": "রিবড কটন",
       "line_bn": "২/২ রিবড টেক্সচারের সোয়েটশার্ট — সকাল-সন্ধ্যার হালকা শীতে আরামদায়ক।",
       "concept": "sweatshirt",
+      "hashtags": [
+        "#WinterCollection",
+        "#WinterWear",
+        "#Sweatshirt",
+        "#WinterStyle"
+      ],
       "colours": [
         {
           "slug": "mustard",
@@ -66,7 +82,10 @@
           "label_bn": "কালো",
           "image": "https://img.khujenao.com/images/shopbase/stylish-crew-neck-sweatshirt/black-1200.webp"
         }
-      ]
+      ],
+      "kicker_bn": "উইন্টার কালেকশন",
+      "collection_bn": "শীতের গরম কাপড়",
+      "question_bn": "আপনার জন্য কোন রঙটা সবচেয়ে ভালো লাগবে?"
     },
     {
       "id": "stylish-high-neck-sweatshirt",
@@ -77,6 +96,12 @@
       "material_bn": "রিবড ফেব্রিক",
       "line_bn": "হাফ-জিপার হাই নেক — শীতের সকালে আর সন্ধ্যায় গলার আরাম।",
       "concept": "sweatshirt",
+      "hashtags": [
+        "#WinterCollection",
+        "#WinterWear",
+        "#Sweatshirt",
+        "#WinterStyle"
+      ],
       "colours": [
         {
           "slug": "maroon",
@@ -98,7 +123,10 @@
           "label_bn": "মাস্টার্ড",
           "image": "https://img.khujenao.com/images/shopbase/stylish-high-neck-sweatshirt/orange-1200.webp"
         }
-      ]
+      ],
+      "kicker_bn": "উইন্টার কালেকশন",
+      "collection_bn": "শীতের গরম কাপড়",
+      "question_bn": "আপনার জন্য কোন রঙটা সবচেয়ে ভালো লাগবে?"
     },
     {
       "id": "trendy-stylish-ladies-hoodie",
@@ -109,6 +137,12 @@
       "material_bn": "",
       "line_bn": "শীতে ঘরে-বাইরে পরার জন্য আরামদায়ক হুডি, ক্যাট ডিজাইনে।",
       "concept": "hoodie",
+      "hashtags": [
+        "#WinterCollection",
+        "#WinterWear",
+        "#Hoodie",
+        "#LadiesFashion"
+      ],
       "colours": [
         {
           "slug": "pink",
@@ -130,7 +164,10 @@
           "label_bn": "মেরুন-সাদা",
           "image": "https://img.khujenao.com/images/shopbase/trendy-stylish-ladies-hoodie/red-1200.webp"
         }
-      ]
+      ],
+      "kicker_bn": "উইন্টার কালেকশন",
+      "collection_bn": "শীতের গরম কাপড়",
+      "question_bn": "আপনার জন্য কোন রঙটা সবচেয়ে ভালো লাগবে?"
     },
     {
       "id": "stylish-trendy-kids-hoodie-set-2",
@@ -141,6 +178,12 @@
       "material_bn": "",
       "line_bn": "হুডি আর প্যান্ট — বাচ্চার শীতের পোশাক দুটোই একসেটে।",
       "concept": "kids",
+      "hashtags": [
+        "#KidsFashion",
+        "#KidsWinterWear",
+        "#WinterCollection",
+        "#KidsStyle"
+      ],
       "colours": [
         {
           "slug": "pink",
@@ -157,7 +200,225 @@
           "label_bn": "ল্যাভেন্ডার",
           "image": "https://img.khujenao.com/images/shopbase/stylish-trendy-kids-hoodie-set-2/lavender-1200.webp"
         }
-      ]
+      ],
+      "kicker_bn": "কিডস কালেকশন",
+      "collection_bn": "শীতের গরম কাপড়",
+      "question_bn": "বাচ্চার জন্য কোন রঙটা সবচেয়ে ভালো লাগবে?"
+    },
+    {
+      "id": "indian-cotton-panjabi",
+      "name_bn": "ভারতীয় কটন পাঞ্জাবি",
+      "name_en": "Indian Cotton Panjabi",
+      "url": "https://www.khujenao.com/products/indian-cotton-panjabi/",
+      "price_bdt": 1200,
+      "material_bn": "ভারতীয় কটন",
+      "line_bn": "ভারতীয় কটনে তৈরি পাঞ্জাবি — শীতের দিনে পরার জন্য আরামদায়ক।",
+      "concept": "panjabi",
+      "hashtags": [
+        "#Panjabi",
+        "#MensFashion",
+        "#DeshiStyle",
+        "#WinterStyle"
+      ],
+      "colours": [
+        {
+          "slug": "beige",
+          "label_bn": "বেইজ",
+          "image": "https://img.khujenao.com/images/shopbase/indian-cotton-panjabi/orange-1200.webp"
+        }
+      ],
+      "kicker_bn": "পাঞ্জাবি কালেকশন",
+      "collection_bn": "পুরুষদের পাঞ্জাবি",
+      "question_bn": "পাঞ্জাবির কোন রঙটা আপনার পছন্দ?"
+    },
+    {
+      "id": "saree-gift-combo",
+      "name_bn": "শাড়ি গিফট কম্বো",
+      "name_en": "Saree Gift Combo",
+      "url": "https://www.khujenao.com/products/saree-gift-combo/",
+      "price_bdt": 1150,
+      "material_bn": "",
+      "line_bn": "শাড়ি ও উপহারের কম্বো — প্রিয়জনকে দেওয়ার জন্য গোছানো সেট।",
+      "concept": "saree",
+      "hashtags": [
+        "#Saree",
+        "#GiftCombo",
+        "#BanglaFashion",
+        "#GiftIdeas"
+      ],
+      "colours": [
+        {
+          "slug": "red",
+          "label_bn": "লাল",
+          "image": "https://img.khujenao.com/images/shopbase/saree-gift-combo/red-1200.webp"
+        },
+        {
+          "slug": "pink",
+          "label_bn": "গোলাপি",
+          "image": "https://img.khujenao.com/images/shopbase/saree-gift-combo/pink-1200.webp"
+        },
+        {
+          "slug": "navy",
+          "label_bn": "নেভি",
+          "image": "https://img.khujenao.com/images/shopbase/saree-gift-combo/navy-1200.webp"
+        },
+        {
+          "slug": "maroon",
+          "label_bn": "মেরুন",
+          "image": "https://img.khujenao.com/images/shopbase/saree-gift-combo/maroon-800.webp"
+        },
+        {
+          "slug": "yellow",
+          "label_bn": "হলুদ",
+          "image": "https://img.khujenao.com/images/shopbase/saree-gift-combo/yellow-800.webp"
+        }
+      ],
+      "kicker_bn": "গিফট কম্বো",
+      "collection_bn": "গিফট কম্বো",
+      "question_bn": "উপহারের জন্য কোন রঙটা বেছে নেবেন?"
+    },
+    {
+      "id": "grameen-check-tote-bag",
+      "name_bn": "গ্রামীণ চেক টোট ব্যাগ",
+      "name_en": "Grameen Check Tote Bag",
+      "url": "https://www.khujenao.com/products/grameen-check-tote-bag/",
+      "price_bdt": 1000,
+      "material_bn": "",
+      "line_bn": "গ্রামীণ চেকের টোট ব্যাগ — বাজারে, অফিসে বা ঘোরাঘুরিতে সাথে রাখার জন্য।",
+      "concept": "bag",
+      "hashtags": [
+        "#ToteBag",
+        "#Bags",
+        "#EverydayStyle",
+        "#DhakaShopping"
+      ],
+      "colours": [
+        {
+          "slug": "maroon",
+          "label_bn": "মেরুন চেক",
+          "image": "https://img.khujenao.com/images/shopbase/grameen-check-tote-bag/maroon-800.webp"
+        },
+        {
+          "slug": "yellow",
+          "label_bn": "হলুদ চেক",
+          "image": "https://img.khujenao.com/images/shopbase/grameen-check-tote-bag/yellow-800.webp"
+        }
+      ],
+      "kicker_bn": "ব্যাগ কালেকশন",
+      "collection_bn": "প্রতিদিনের ব্যাগ",
+      "question_bn": "কোন রঙের ব্যাগটা আপনার বেশি পছন্দ?"
+    },
+    {
+      "id": "5-pieces-comforter-set",
+      "name_bn": "৫ পিস কম্ফর্টার সেট",
+      "name_en": "5 Pieces Comforter Set",
+      "url": "https://www.khujenao.com/products/5-pieces-comforter-set/",
+      "price_bdt": 3400,
+      "material_bn": "",
+      "line_bn": "পাঁচ পিসের কম্ফর্টার সেট — শীতের রাতে বিছানায় উষ্ণতার জন্য।",
+      "concept": "home",
+      "hashtags": [
+        "#HomeLiving",
+        "#Comforter",
+        "#WinterHome",
+        "#Bedding"
+      ],
+      "colours": [
+        {
+          "slug": "orange",
+          "label_bn": "কমলা",
+          "image": "https://img.khujenao.com/images/shopbase/5-pieces-comforter-set/orange-1200.webp"
+        },
+        {
+          "slug": "blue",
+          "label_bn": "নীল",
+          "image": "https://img.khujenao.com/images/shopbase/5-pieces-comforter-set/blue-1200.webp"
+        },
+        {
+          "slug": "red",
+          "label_bn": "লাল",
+          "image": "https://img.khujenao.com/images/shopbase/5-pieces-comforter-set/red-1200.webp"
+        },
+        {
+          "slug": "purple",
+          "label_bn": "বেগুনি",
+          "image": "https://img.khujenao.com/images/shopbase/5-pieces-comforter-set/purple-1200.webp"
+        },
+        {
+          "slug": "teal",
+          "label_bn": "টিল",
+          "image": "https://img.khujenao.com/images/shopbase/5-pieces-comforter-set/teal-1200.webp"
+        }
+      ],
+      "kicker_bn": "হোম ও লিভিং",
+      "collection_bn": "হোম ও লিভিং",
+      "question_bn": "শীতে ঘরের জন্য কোন রঙটা বেছে নেবেন?"
+    },
+    {
+      "id": "nail-cutter-set",
+      "name_bn": "নেইল কাটার সেট",
+      "name_en": "Nail Cutter Set",
+      "url": "https://www.khujenao.com/products/nail-cutter-set/",
+      "price_bdt": 300,
+      "material_bn": "",
+      "line_bn": "নেইল কাটার সেট — ঘরে বা ভ্রমণে সঙ্গে রাখার জন্য গোছানো সেট।",
+      "concept": "care",
+      "hashtags": [
+        "#PersonalCare",
+        "#BeautyEssentials",
+        "#EverydayUse"
+      ],
+      "colours": [
+        {
+          "slug": "teal",
+          "label_bn": "টিল",
+          "image": "https://img.khujenao.com/images/shopbase/nail-cutter-set/teal-1200.webp"
+        }
+      ],
+      "kicker_bn": "পার্সোনাল কেয়ার",
+      "collection_bn": "বিউটি ও পার্সোনাল কেয়ার",
+      "question_bn": "আপনার জন্য এমন একটি গোছানো সেট কি কাজে লাগবে?"
+    },
+    {
+      "id": "women-coral-fleece-elastic-hair-bands",
+      "name_bn": "কোরাল ফ্লিস হেয়ার ব্যান্ড",
+      "name_en": "Women Coral Fleece Elastic Hair Bands",
+      "url": "https://www.khujenao.com/products/women-coral-fleece-elastic-hair-bands/",
+      "price_bdt": 250,
+      "material_bn": "",
+      "line_bn": "নরম ফ্লিসের হেয়ার ব্যান্ড — ঘরে মুখ ধোয়ার সময় বা প্রতিদিন চুল বাঁধতে।",
+      "concept": "accessory",
+      "hashtags": [
+        "#HairAccessories",
+        "#SelfCare",
+        "#EverydayStyle",
+        "#BeautyEssentials"
+      ],
+      "colours": [
+        {
+          "slug": "grey",
+          "label_bn": "ধূসর",
+          "image": "https://img.khujenao.com/images/shopbase/women-coral-fleece-elastic-hair-bands/grey-1200.webp"
+        },
+        {
+          "slug": "lavender",
+          "label_bn": "ল্যাভেন্ডার",
+          "image": "https://img.khujenao.com/images/shopbase/women-coral-fleece-elastic-hair-bands/lavender-1200.webp"
+        },
+        {
+          "slug": "coral",
+          "label_bn": "কোরাল",
+          "image": "https://img.khujenao.com/images/shopbase/women-coral-fleece-elastic-hair-bands/red-1200.webp"
+        },
+        {
+          "slug": "navy",
+          "label_bn": "নেভি",
+          "image": "https://img.khujenao.com/images/shopbase/women-coral-fleece-elastic-hair-bands/navy-1200.webp"
+        }
+      ],
+      "kicker_bn": "অ্যাকসেসরিজ",
+      "collection_bn": "অ্যাকসেসরিজ",
+      "question_bn": "কোন রঙটা আপনার পছন্দ?"
     }
   ]
 }

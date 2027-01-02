@@ -10,6 +10,10 @@ The samples follow what works organically on Facebook and Instagram:
   frame one and a Bangla voiceover. No music is ever added.
 * Carousels are 4:5: a clear hook cover, one idea per slide, real product
   photos on a blurred full-bleed backdrop, and a final action card.
+* Product posts cover the shop's everyday categories (winter wear, kids,
+  men's panjabi, saree gift, bags, home, personal care, accessories). They hide
+  prices and delivery charges: they carry the real product link for details and
+  a soft "ইনবক্স করুন" CTA.
 * No review/proof samples are built.
 
 A README.md in out/review/ lists every sample and its caption.
@@ -136,7 +140,7 @@ def fetch_backgrounds(
 def write_item(item: pillars.ContentItem, plan, out_dir: Path) -> None:
     out_dir.mkdir(parents=True, exist_ok=True)
     for platform in ("facebook", "instagram"):
-        tags = pillars.plan_hashtags(plan, item.pillar, platform)
+        tags = pillars.item_hashtags(item, plan, platform)
         text = item.caption + ("\n\n" + " ".join(tags) if tags else "")
         (out_dir / f"caption-{platform}.txt").write_text(text.strip() + "\n", encoding="utf-8")
     (out_dir / "first-comment.txt").write_text(item.first_comment.strip() + "\n", encoding="utf-8")
@@ -256,7 +260,7 @@ def build_product_carousel(
         images=images,
         labels=labels,
         plan=plan,
-        kicker=label_bn or "উইন্টার কালেকশন",
+        kicker=str(product.get("kicker_bn") or label_bn or "উইন্টার কালেকশন"),
     )
     texts = [str(product.get("name_bn") or ""), str(product.get("line_bn") or ""), *labels]
     return (
@@ -339,7 +343,9 @@ def write_readme(rows: list[dict]) -> None:
         "Nothing here is published. These are the rebuilt standard-format samples:",
         "motion reels (full-screen moving scenes, short animated Bangla captions,",
         "Bangla voiceover, no music) and 4:5 social carousels (hook cover, one",
-        "idea per slide, action card). No review/proof samples are included.",
+        "idea per slide, action card). Product samples span the shop's everyday",
+        "categories and hide prices and delivery charges; they carry the product",
+        "link and a soft inbox CTA. No review/proof samples are included.",
         "",
         "In Windows Explorer `reel.mp4` may appear as `reel` because file",
         "extensions are hidden.",
@@ -406,7 +412,7 @@ def main() -> int:
             "format": "standard-motion-reel" if kind == "reel" else "standard-4x5-carousel",
             "title": item.title_bn,
             "hashtags": {
-                platform: list(pillars.plan_hashtags(plan, item.pillar, platform))
+                platform: list(pillars.item_hashtags(item, plan, platform))
                 for platform in ("facebook", "instagram")
             },
             "halal_problems": problems,
@@ -465,19 +471,26 @@ def main() -> int:
     media, texts = build_tip_carousel(tip_spec, OUT / tip_item.slug)
     record(tip_item, "carousel", "tips", media, texts)
 
-    # 4-7. Product carousels: one cover + one slide per colour + action card
+    # 4-13. Product carousels across the shop's everyday categories:
+    # cover -> one slide per colour -> inbox order card with the store link.
     for product_id in (
         "stylish-cotton-varsity-jacket",
         "stylish-crew-neck-sweatshirt",
         "stylish-high-neck-sweatshirt",
         "stylish-trendy-kids-hoodie-set-2",
+        "indian-cotton-panjabi",
+        "saree-gift-combo",
+        "grameen-check-tote-bag",
+        "5-pieces-comforter-set",
+        "nail-cutter-set",
+        "women-coral-fleece-elastic-hair-bands",
     ):
         product = by_id[product_id]
         item = pillars.catalog_product_item(product=product, plan=plan)
         media, texts = build_product_carousel(product, plan, OUT / item.slug, session)
         record(item, "carousel", "catalog", media, texts)
 
-    # 8. Product reel: benefit hook, one scene per colour, price, inbox CTA
+    # 14. Product reel: benefit hook, one scene per colour, inbox CTA
     reel_product = by_id["trendy-stylish-ladies-hoodie"]
     reel_item = pillars.catalog_product_item(product=reel_product, plan=plan)
     media, texts = build_product_reel(reel_product, plan, OUT / reel_item.slug, session)

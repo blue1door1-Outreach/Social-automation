@@ -16,12 +16,14 @@ The samples follow what works organically on Facebook and Instagram:
   a soft "ইনবক্স করুন" CTA.
 * No review/proof samples are built.
 
-A README.md in out/review/ lists every sample and its caption.
+A README.md in out/review/ lists every sample and its caption, and index.html
+shows every reel, carousel and caption in one local review page.
 Run:  python scripts/build_review.py
 """
 
 from __future__ import annotations
 
+import html
 import json
 import logging
 import shutil
@@ -350,6 +352,9 @@ def write_readme(rows: list[dict]) -> None:
         "In Windows Explorer `reel.mp4` may appear as `reel` because file",
         "extensions are hidden.",
         "",
+        "Open `out/review/index.html` in a browser to see every reel, carousel",
+        "and caption in one place.",
+        "",
     ]
     for row in rows:
         item: pillars.ContentItem = row["item"]
@@ -379,6 +384,169 @@ def write_readme(rows: list[dict]) -> None:
             "",
         ]
     (OUT / "README.md").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def write_gallery(rows: list[dict]) -> None:
+    """Write a local index.html so every sample can be reviewed in one place."""
+    esc = html.escape
+    cards: list[str] = []
+    for row in rows:
+        item: pillars.ContentItem = row["item"]
+        slug = row["slug"]
+        out_dir: Path = row["out_dir"]
+        kind = row["kind"]
+        pillar = item.pillar
+        problems = row["problems"]
+        halal_text = "হালাল চেক: OK" if not problems else "সমস্যা: " + "; ".join(problems)
+        if kind == "reel":
+            media_html = (
+                f'<video controls preload="metadata" playsinline src="{esc(slug)}/reel.mp4"></video>'
+            )
+        else:
+            cards_html = "".join(
+                f'<a href="{esc(slug)}/{esc(card.name)}" target="_blank">'
+                f'<img loading="lazy" src="{esc(slug)}/{esc(card.name)}" alt="{esc(slug)} {esc(card.name)}"></a>'
+                for card in sorted(out_dir.glob("card-*.png"))
+            )
+            media_html = f'<div class="cards">{cards_html}</div>'
+        fb = (out_dir / "caption-facebook.txt").read_text(encoding="utf-8").strip()
+        ig = (out_dir / "caption-instagram.txt").read_text(encoding="utf-8").strip()
+        comment = (out_dir / "first-comment.txt").read_text(encoding="utf-8").strip()
+        beats = (out_dir / "beats.txt").read_text(encoding="utf-8").strip()
+        cards.append(
+            f"""
+<article class="sample" data-pillar="{esc(pillar)}" data-kind="{esc(kind)}">
+  <div class="sample-head">
+    <div>
+      <span class="pillar {esc(pillar)}">{esc(pillar)}</span>
+      <span class="kind">{esc(kind)}</span>
+      <span class="halal">{esc(halal_text)}</span>
+    </div>
+    <h2>{esc(item.title_bn)}</h2>
+    <code>{esc(slug)}</code>
+  </div>
+  <div class="media">{media_html}</div>
+  <details open>
+    <summary>Facebook caption</summary>
+    <pre>{esc(fb)}</pre>
+  </details>
+  <details>
+    <summary>Instagram caption</summary>
+    <pre>{esc(ig)}</pre>
+  </details>
+  <details>
+    <summary>First comment</summary>
+    <pre>{esc(comment)}</pre>
+  </details>
+  <details>
+    <summary>Reel/carousel beats</summary>
+    <pre>{esc(beats)}</pre>
+  </details>
+</article>"""
+        )
+
+    pillar_counts = {
+        name: sum(1 for row in rows if row["item"].pillar == name)
+        for name in ("story", "utility", "product")
+    }
+    kind_counts = {
+        name: sum(1 for row in rows if row["kind"] == name) for name in ("reel", "carousel")
+    }
+    page = f"""<!DOCTYPE html>
+<html lang="bn">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Khuje Nao — Content Review</title>
+<style>
+  :root {{ --bg:#f6f2ea; --card:#fffdf9; --ink:#2c251b; --muted:#6f6454; --line:#e2d7c5; --accent:#594e38; }}
+  * {{ box-sizing:border-box; }}
+  body {{ margin:0; padding:28px 20px 60px; background:var(--bg); color:var(--ink);
+    font-family:"Noto Sans Bengali","SolaimanLipi","Hind Siliguri","Segoe UI",sans-serif; }}
+  header {{ max-width:1180px; margin:0 auto 24px; }}
+  h1 {{ margin:0 0 8px; font-size:28px; }}
+  .lede {{ color:var(--muted); max-width:880px; line-height:1.7; margin:0 0 14px; }}
+  .stats {{ display:flex; gap:10px; flex-wrap:wrap; }}
+  .stat {{ background:var(--card); border:1px solid var(--line); border-radius:999px; padding:6px 14px; font-size:14px; }}
+  .filters {{ margin:18px 0 0; display:flex; gap:8px; flex-wrap:wrap; }}
+  .filters button {{ border:1px solid var(--line); background:var(--card); color:var(--ink);
+    border-radius:999px; padding:8px 16px; cursor:pointer; font:inherit; }}
+  .filters button.active {{ background:var(--accent); color:#fff; border-color:var(--accent); }}
+  main {{ max-width:1180px; margin:0 auto; display:grid; gap:22px; }}
+  .sample {{ background:var(--card); border:1px solid var(--line); border-radius:16px; padding:18px; }}
+  .sample[hidden] {{ display:none; }}
+  .sample-head {{ display:flex; flex-direction:column; gap:6px; margin-bottom:14px; }}
+  .sample-head h2 {{ margin:0; font-size:22px; }}
+  .sample-head code {{ color:var(--muted); font-size:13px; }}
+  .pillar,.kind,.halal {{ display:inline-block; font-size:12px; padding:3px 10px; border-radius:999px;
+    border:1px solid var(--line); margin-right:6px; }}
+  .pillar.story {{ background:#efe7d8; }}
+  .pillar.utility {{ background:#e4ece6; }}
+  .pillar.product {{ background:#f3e3d7; }}
+  .halal {{ background:#e3f0e3; color:#235c2b; }}
+  .media {{ margin-bottom:14px; }}
+  video {{ width:100%; max-width:360px; max-height:640px; background:#000; border-radius:12px; display:block; }}
+  .cards {{ display:flex; gap:10px; overflow-x:auto; padding-bottom:8px; }}
+  .cards img {{ height:360px; width:auto; border-radius:10px; border:1px solid var(--line); display:block; }}
+  details {{ border-top:1px solid var(--line); padding:8px 0; }}
+  summary {{ cursor:pointer; font-weight:600; }}
+  pre {{ white-space:pre-wrap; word-break:break-word; margin:8px 0 4px;
+    background:#faf6ef; border:1px solid var(--line); border-radius:10px; padding:12px;
+    font-family:"Noto Sans Bengali","SolaimanLipi","Segoe UI",sans-serif; font-size:14px; line-height:1.7; }}
+  .note {{ max-width:1180px; margin:22px auto 0; color:var(--muted); font-size:14px; line-height:1.7; }}
+</style>
+</head>
+<body>
+<header>
+  <h1>Khuje Nao — Content Review</h1>
+  <p class="lede">
+    সব নমুনা লোকালি তৈরি; কিছুই পাবলিশ হয়নি। প্রতিটি কনটেন্ট টাইপ দেখে জানান কোনটি
+    অটোমেশনে যোগ করবেন আর কোনটি বাদ দেবেন। ভিডিও চালাতে Play চাপুন; কার্ডগুলো স্ক্রলে
+    বা ক্লিক করে বড় করে দেখুন; ক্যাপশন ও প্রথম কমেন্ট নিচে খোলা আছে।
+  </p>
+  <div class="stats">
+    <span class="stat">মোট: {len(rows)}</span>
+    <span class="stat">Story: {pillar_counts['story']}</span>
+    <span class="stat">Utility: {pillar_counts['utility']}</span>
+    <span class="stat">Product: {pillar_counts['product']}</span>
+    <span class="stat">Reel: {kind_counts['reel']}</span>
+    <span class="stat">Carousel: {kind_counts['carousel']}</span>
+  </div>
+  <div class="filters">
+    <button class="active" data-filter="all">সব</button>
+    <button data-filter="story">Story</button>
+    <button data-filter="utility">Utility</button>
+    <button data-filter="product">Product</button>
+    <button data-filter="reel">Reel</button>
+    <button data-filter="carousel">Carousel</button>
+  </div>
+</header>
+<main>
+{''.join(cards)}
+</main>
+<p class="note">
+  ফাইলগুলো আছে: <code>out\\review\\&lt;slug&gt;\\</code> — প্রতিটিতে caption-facebook.txt,
+  caption-instagram.txt, first-comment.txt, beats.txt, meta.json এবং reel.mp4 বা card-*.png।
+  পুরো ক্যাপশন এক ফাইলে: <code>out\\review\\README.md</code>।
+</p>
+<script>
+  const buttons = document.querySelectorAll('.filters button');
+  const samples = document.querySelectorAll('.sample');
+  buttons.forEach((btn) => {{
+    btn.addEventListener('click', () => {{
+      buttons.forEach((b) => b.classList.remove('active'));
+      btn.classList.add('active');
+      const f = btn.dataset.filter;
+      samples.forEach((s) => {{
+        s.hidden = !(f === 'all' || s.dataset.pillar === f || s.dataset.kind === f);
+      }});
+    }});
+  }});
+</script>
+</body>
+</html>
+"""
+    (OUT / "index.html").write_text(page, encoding="utf-8")
 
 
 def main() -> int:
@@ -497,6 +665,7 @@ def main() -> int:
     record(reel_item, "reel", "catalog", media, texts)
 
     write_readme(rows)
+    write_gallery(rows)
 
     print("\n=== REVIEW SUMMARY ===")
     for row in rows:
